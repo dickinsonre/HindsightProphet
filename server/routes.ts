@@ -48,6 +48,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      console.log("[DEBUG] Starting prophecy generation for idea:", idea.slice(0, 50) + "...");
+      console.log("[DEBUG] Available AI providers:", {
+        hasOpenAI,
+        hasAnthropic,
+        hasGemini,
+        hasOpenRouter
+      });
+
       // Define the four AI personas - use available models
       const personas = [
         {
@@ -68,21 +76,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: "The Innovator",
           color: "lime",
           client: openrouterClient,
-          model: "deepseek/deepseek-chat",
+          model: "qwen/qvq-72b-preview",
           systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
         },
         {
           name: "The Skeptic",
           color: "magenta",
           client: openrouterClient,
-          model: "deepseek/deepseek-chat",
+          model: "qwen/qvq-72b-preview",
           systemPrompt: "You are The Skeptic, a pragmatic cost-benefit analyst. Your role is to challenge assumptions, identify hidden costs, and advocate for simplicity over complexity. Question maintenance burdens and sustainability. Be critical but constructive."
         }
       ];
 
+      console.log("[DEBUG] Persona models selected:", personas.map(p => ({ name: p.name, model: p.model })));
+
       // Call all 4 AIs in parallel
       const aiPromises = personas.map(async (persona) => {
+        console.log(`[DEBUG] Calling ${persona.name} with model ${persona.model}`);
+        
         if (!persona.client) {
+          console.log(`[DEBUG] ${persona.name} has no client available`);
           return {
             persona: persona.name,
             color: persona.color,
@@ -90,28 +103,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
         }
 
-        const response = await persona.client.chat.completions.create({
-          model: persona.model,
-          messages: [
-            { role: "system", content: persona.systemPrompt },
-            { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
-          ],
-          temperature: 0.8,
-          max_tokens: 300,
-        });
+        try {
+          const response = await persona.client.chat.completions.create({
+            model: persona.model,
+            messages: [
+              { role: "system", content: persona.systemPrompt },
+              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
+            ],
+            temperature: 0.8,
+            max_tokens: 300,
+          });
 
-        return {
-          persona: persona.name,
-          color: persona.color,
-          suggestion: response.choices[0].message.content || "No response generated."
-        };
+          console.log(`[DEBUG] ${persona.name} response received successfully`);
+          return {
+            persona: persona.name,
+            color: persona.color,
+            suggestion: response.choices[0].message.content || "No response generated."
+          };
+        } catch (error: any) {
+          console.error(`[DEBUG] ${persona.name} error:`, error?.message || error);
+          throw error;
+        }
       });
 
+      console.log("[DEBUG] Waiting for all 4 AI responses...");
       const aiResponses = await Promise.all(aiPromises);
+      console.log("[DEBUG] All AI responses received");
 
       // Now synthesize with the Prophet using GPT-4 (excellent at synthesis and reasoning)
       const prophetClient = openaiClient || openrouterClient;
       const prophetModel = hasOpenAI ? "gpt-4o" : "openai/gpt-4-turbo";
+
+      console.log("[DEBUG] Starting Prophet synthesis with model:", prophetModel);
 
       const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
 
@@ -129,39 +152,50 @@ Respond in this exact JSON format:
   "nanoPrompt": "your implementation prompt here"
 }`;
 
-      const synthesisResponse = await prophetClient!.chat.completions.create({
-        model: prophetModel,
-        messages: [
-          { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
-          { role: "user", content: synthesisPrompt }
-        ],
-        temperature: 0.7,
-        max_tokens: 500,
-      });
-
-      const synthesisContent = synthesisResponse.choices[0].message.content || "{}";
-      let consensus = "";
-      let nanoPrompt = "";
-
       try {
-        const parsed = JSON.parse(synthesisContent);
-        consensus = parsed.consensus || "Unable to generate consensus.";
-        nanoPrompt = parsed.nanoPrompt || "Unable to generate prompt.";
-      } catch (e) {
-        // Fallback if JSON parsing fails
-        consensus = synthesisContent;
-        nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
+        console.log("[DEBUG] Making synthesis API call...");
+        const synthesisResponse = await prophetClient!.chat.completions.create({
+          model: prophetModel,
+          messages: [
+            { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
+            { role: "user", content: synthesisPrompt }
+          ],
+          temperature: 0.7,
+          max_tokens: 500,
+        });
+
+        console.log("[DEBUG] Prophet synthesis response received");
+        const synthesisContent = synthesisResponse.choices[0].message.content || "{}";
+        let consensus = "";
+        let nanoPrompt = "";
+
+        try {
+          const parsed = JSON.parse(synthesisContent);
+          consensus = parsed.consensus || "Unable to generate consensus.";
+          nanoPrompt = parsed.nanoPrompt || "Unable to generate prompt.";
+          console.log("[DEBUG] JSON parsing successful");
+        } catch (e) {
+          // Fallback if JSON parsing fails
+          console.log("[DEBUG] JSON parsing failed, using fallback");
+          consensus = synthesisContent;
+          nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
+        }
+
+        // Save to database
+        console.log("[DEBUG] Saving prophecy to database...");
+        const prophecy = await storage.createProphecy({
+          originalIdea: idea,
+          aiResponses,
+          consensus,
+          nanoPrompt,
+        });
+
+        console.log("[DEBUG] Prophecy successfully created and saved");
+        res.json(prophecy);
+      } catch (prophetError: any) {
+        console.error("[DEBUG] Prophet synthesis error:", prophetError?.message || prophetError);
+        throw prophetError;
       }
-
-      // Save to database
-      const prophecy = await storage.createProphecy({
-        originalIdea: idea,
-        aiResponses,
-        consensus,
-        nanoPrompt,
-      });
-
-      res.json(prophecy);
     } catch (error) {
       console.error("Prophecy error:", error);
       res.status(500).json({ error: "Failed to generate prophecy" });
