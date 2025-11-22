@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -16,3 +16,24 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const prophecies = pgTable("prophecies", {
+  id: serial("id").primaryKey(),
+  originalIdea: text("original_idea").notNull(),
+  aiResponses: jsonb("ai_responses").notNull().$type<Array<{
+    persona: string;
+    color: string;
+    suggestion: string;
+  }>>(),
+  consensus: text("consensus").notNull(),
+  nanoPrompt: text("nano_prompt").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertProphecySchema = createInsertSchema(prophecies).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertProphecy = z.infer<typeof insertProphecySchema>;
+export type Prophecy = typeof prophecies.$inferSelect;
