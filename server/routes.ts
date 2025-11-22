@@ -48,7 +48,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Define the four AI personas - use OpenRouter for reliable models
+      // Define the four AI personas - use available models
       const personas = [
         {
           name: "The Architect",
@@ -68,7 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: "The Innovator",
           color: "lime",
           client: openrouterClient,
-          model: "meta-llama/llama-3.1-70b-instruct:free",
+          model: "deepseek/deepseek-chat",
           systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
         },
         {
