@@ -109,9 +109,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const aiResponses = await Promise.all(aiPromises);
 
-      // Now synthesize with the Prophet using Gemini (excellent at synthesis and reasoning)
-      const prophetClient = geminiClient || openrouterClient;
-      const prophetModel = hasGemini ? "gemini-2.0-flash" : "google/gemini-2.0-flash-exp";
+      // Now synthesize with the Prophet using GPT-4 (excellent at synthesis and reasoning)
+      const prophetClient = openaiClient || openrouterClient;
+      const prophetModel = hasOpenAI ? "gpt-4o" : "openai/gpt-4-turbo";
 
       const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
 
