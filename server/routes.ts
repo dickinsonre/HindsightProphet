@@ -1,13 +1,158 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import OpenAI from "openai";
+import { insertProphecySchema } from "@shared/schema";
+
+const openaiClient = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
+
+const anthropicClient = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+});
+
+const geminiClient = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
+});
+
+const openrouterClient = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  app.post("/api/prophecy", async (req, res) => {
+    try {
+      const { idea } = req.body;
+      
+      if (!idea || typeof idea !== "string") {
+        return res.status(400).json({ error: "Idea is required and must be a string" });
+      }
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      // Define the four AI personas
+      const personas = [
+        {
+          name: "The Architect",
+          color: "cyan",
+          client: openaiClient,
+          model: "gpt-4o",
+          systemPrompt: "You are The Architect, a structural systems analyst. Your role is to evaluate ideas for technical scalability, modularity, and architectural integrity. Focus on identifying single points of failure, bottlenecks, and opportunities for decentralized design. Be precise and technical."
+        },
+        {
+          name: "The Historian",
+          color: "blue",
+          client: anthropicClient,
+          model: "claude-sonnet-4-5",
+          systemPrompt: "You are The Historian, a temporal analyst who learns from past failures. Your role is to identify patterns from historical systems and warn against repeating old mistakes. Reference real-world examples of similar systems that failed or succeeded. Be wise and cautionary."
+        },
+        {
+          name: "The Innovator",
+          color: "lime",
+          client: geminiClient,
+          model: "gemini-2.5-flash",
+          systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
+        },
+        {
+          name: "The Skeptic",
+          color: "magenta",
+          client: openrouterClient,
+          model: "deepseek/deepseek-chat",
+          systemPrompt: "You are The Skeptic, a pragmatic cost-benefit analyst. Your role is to challenge assumptions, identify hidden costs, and advocate for simplicity over complexity. Question maintenance burdens and sustainability. Be critical but constructive."
+        }
+      ];
+
+      // Call all 4 AIs in parallel
+      const aiPromises = personas.map(async (persona) => {
+        const response = await persona.client.chat.completions.create({
+          model: persona.model,
+          messages: [
+            { role: "system", content: persona.systemPrompt },
+            { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
+          ],
+          temperature: 0.8,
+          max_tokens: 300,
+        });
+
+        return {
+          persona: persona.name,
+          color: persona.color,
+          suggestion: response.choices[0].message.content || "No response generated."
+        };
+      });
+
+      const aiResponses = await Promise.all(aiPromises);
+
+      // Now synthesize with the Prophet (using GPT-4)
+      const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
+
+Original Idea: "${idea}"
+
+${aiResponses.map((r, i) => `${i + 1}. ${r.persona}: ${r.suggestion}`).join('\n\n')}
+
+Your task:
+1. Merge these perspectives into a cohesive, actionable consensus (3-4 sentences)
+2. Then create a "nano banana prompt" - a single concise instruction (1-2 sentences) that captures the essence of the merged idea and could be used to guide implementation
+
+Respond in this exact JSON format:
+{
+  "consensus": "your merged analysis here",
+  "nanoPrompt": "your implementation prompt here"
+}`;
+
+      const synthesisResponse = await openaiClient.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
+          { role: "user", content: synthesisPrompt }
+        ],
+        temperature: 0.7,
+        max_tokens: 500,
+      });
+
+      const synthesisContent = synthesisResponse.choices[0].message.content || "{}";
+      let consensus = "";
+      let nanoPrompt = "";
+
+      try {
+        const parsed = JSON.parse(synthesisContent);
+        consensus = parsed.consensus || "Unable to generate consensus.";
+        nanoPrompt = parsed.nanoPrompt || "Unable to generate prompt.";
+      } catch (e) {
+        // Fallback if JSON parsing fails
+        consensus = synthesisContent;
+        nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
+      }
+
+      // Save to database
+      const prophecy = await storage.createProphecy({
+        originalIdea: idea,
+        aiResponses,
+        consensus,
+        nanoPrompt,
+      });
+
+      res.json(prophecy);
+    } catch (error) {
+      console.error("Prophecy error:", error);
+      res.status(500).json({ error: "Failed to generate prophecy" });
+    }
+  });
+
+  app.get("/api/prophecies", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const prophecies = await storage.getRecentProphecies(limit);
+      res.json(prophecies);
+    } catch (error) {
+      console.error("Error fetching prophecies:", error);
+      res.status(500).json({ error: "Failed to fetch prophecies" });
+    }
+  });
 
   const httpServer = createServer(app);
 
