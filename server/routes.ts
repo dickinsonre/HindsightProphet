@@ -48,13 +48,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Define the four AI personas - use OpenRouter for all if other providers aren't available
+      // Define the four AI personas - use OpenRouter for reliable models
       const personas = [
         {
           name: "The Architect",
           color: "cyan",
           client: openaiClient || openrouterClient,
-          model: hasOpenAI ? "gpt-4o" : "openai/gpt-4o",
+          model: hasOpenAI ? "gpt-4o" : "openai/gpt-4-turbo",
           systemPrompt: "You are The Architect, a structural systems analyst. Your role is to evaluate ideas for technical scalability, modularity, and architectural integrity. Focus on identifying single points of failure, bottlenecks, and opportunities for decentralized design. Be precise and technical."
         },
         {
@@ -67,8 +67,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         {
           name: "The Innovator",
           color: "lime",
-          client: geminiClient || openrouterClient,
-          model: hasGemini ? "gemini-2.5-flash" : "google/gemini-2.0-flash-exp:free",
+          client: openrouterClient,
+          model: "meta-llama/llama-3.1-70b-instruct:free",
           systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
         },
         {
@@ -111,7 +111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Now synthesize with the Prophet using Claude Opus (the best synthesizer for complex viewpoints)
       const prophetClient = anthropicClient || openrouterClient;
-      const prophetModel = hasAnthropic ? "claude-opus-4-1" : "anthropic/claude-opus-4-1";
+      const prophetModel = hasAnthropic ? "claude-opus-4-1" : "anthropic/claude-3-opus-20250219";
 
       const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
 
