@@ -109,9 +109,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const aiResponses = await Promise.all(aiPromises);
 
-      // Now synthesize with the Prophet using Claude Opus (the best synthesizer for complex viewpoints)
-      const prophetClient = anthropicClient || openrouterClient;
-      const prophetModel = hasAnthropic ? "claude-opus-4-1" : "anthropic/claude-3-opus-20250219";
+      // Now synthesize with the Prophet using Gemini (excellent at synthesis and reasoning)
+      const prophetClient = geminiClient || openrouterClient;
+      const prophetModel = hasGemini ? "gemini-2.0-flash" : "google/gemini-2.0-flash-exp";
 
       const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
 
