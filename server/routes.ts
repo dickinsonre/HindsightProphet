@@ -4,25 +4,32 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertProphecySchema } from "@shared/schema";
 
-const openaiClient = new OpenAI({
+// Check which AI providers are available
+const hasOpenAI = !!process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
+const hasAnthropic = !!process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY;
+const hasGemini = !!process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
+const hasOpenRouter = !!process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY;
+
+// Initialize clients only if keys are available
+const openaiClient = hasOpenAI ? new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+}) : null;
 
-const anthropicClient = new OpenAI({
+const anthropicClient = hasAnthropic ? new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-});
+}) : null;
 
-const geminiClient = new OpenAI({
+const geminiClient = hasGemini ? new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
-});
+}) : null;
 
-const openrouterClient = new OpenAI({
+const openrouterClient = hasOpenRouter ? new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-});
+}) : null;
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -34,27 +41,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Idea is required and must be a string" });
       }
 
-      // Define the four AI personas
+      // Check if we have at least OpenRouter (which has access to many models)
+      if (!hasOpenRouter) {
+        return res.status(503).json({ 
+          error: "AI integrations not configured. Please approve the AI integration setup." 
+        });
+      }
+
+      // Define the four AI personas - use OpenRouter for all if other providers aren't available
       const personas = [
         {
           name: "The Architect",
           color: "cyan",
-          client: openaiClient,
-          model: "gpt-4o",
+          client: openaiClient || openrouterClient,
+          model: hasOpenAI ? "gpt-4o" : "openai/gpt-4o",
           systemPrompt: "You are The Architect, a structural systems analyst. Your role is to evaluate ideas for technical scalability, modularity, and architectural integrity. Focus on identifying single points of failure, bottlenecks, and opportunities for decentralized design. Be precise and technical."
         },
         {
           name: "The Historian",
           color: "blue",
-          client: anthropicClient,
-          model: "claude-sonnet-4-5",
+          client: anthropicClient || openrouterClient,
+          model: hasAnthropic ? "claude-sonnet-4-5" : "anthropic/claude-3.5-sonnet",
           systemPrompt: "You are The Historian, a temporal analyst who learns from past failures. Your role is to identify patterns from historical systems and warn against repeating old mistakes. Reference real-world examples of similar systems that failed or succeeded. Be wise and cautionary."
         },
         {
           name: "The Innovator",
           color: "lime",
-          client: geminiClient,
-          model: "gemini-2.5-flash",
+          client: geminiClient || openrouterClient,
+          model: hasGemini ? "gemini-2.5-flash" : "google/gemini-2.0-flash-exp:free",
           systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
         },
         {
@@ -68,6 +82,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Call all 4 AIs in parallel
       const aiPromises = personas.map(async (persona) => {
+        if (!persona.client) {
+          return {
+            persona: persona.name,
+            color: persona.color,
+            suggestion: "AI provider not available. Please approve the integration setup."
+          };
+        }
+
         const response = await persona.client.chat.completions.create({
           model: persona.model,
           messages: [
@@ -87,7 +109,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const aiResponses = await Promise.all(aiPromises);
 
-      // Now synthesize with the Prophet (using GPT-4)
+      // Now synthesize with the Prophet (using best available model)
+      const prophetClient = openaiClient || openrouterClient;
+      const prophetModel = hasOpenAI ? "gpt-4o" : "openai/gpt-4o";
+
       const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
 
 Original Idea: "${idea}"
@@ -104,8 +129,8 @@ Respond in this exact JSON format:
   "nanoPrompt": "your implementation prompt here"
 }`;
 
-      const synthesisResponse = await openaiClient.chat.completions.create({
-        model: "gpt-4o",
+      const synthesisResponse = await prophetClient!.chat.completions.create({
+        model: prophetModel,
         messages: [
           { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
           { role: "user", content: synthesisPrompt }
