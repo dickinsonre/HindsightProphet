@@ -123,29 +123,33 @@ Original Idea: "${idea}"
 ${aiResponses.map((r, i) => `${i + 1}. ${r.persona}:\n${r.suggestion}`).join('\n\n')}
 
 Your task:
-1. Synthesize these four perspectives into a comprehensive, multi-paragraph consensus (minimum 4-5 substantial paragraphs). Your synthesis should:
-   - Integrate the key insights from all four perspectives
-   - Identify points of agreement and tension between viewpoints
-   - Highlight critical strengths, risks, and opportunities
-   - Provide a holistic assessment that is richer than any single perspective
-   - Include specific, actionable guidance for implementation
 
-2. Create a "nano banana prompt" - a VERY DETAILED comprehensive implementation guide (minimum 15-20 sentences, 4-5 substantial paragraphs) that thoroughly distills the synthesized insights into actionable steps. This should comprehensively include: specific tactical recommendations with rationale, detailed resource considerations, realistic timeline guidance with phases, clear success criteria and metrics, key milestones for implementation, potential obstacles and mitigation strategies, and dependencies to monitor. Be thorough and substantive - this is a critical deliverable.
+SECTION 1 - CONSENSUS:
+Synthesize these four perspectives into a comprehensive, multi-paragraph consensus (minimum 4-5 substantial paragraphs). Your synthesis should:
+- Integrate the key insights from all four perspectives
+- Identify points of agreement and tension between viewpoints
+- Highlight critical strengths, risks, and opportunities
+- Provide a holistic assessment that is richer than any single perspective
+- Include specific, actionable guidance for implementation
 
-You MUST respond with ONLY valid JSON. Your entire response must be a valid JSON object with exactly these two fields:
-{
-  "consensus": "Paste your full multi-paragraph consensus text here",
-  "nanoPrompt": "Paste your full detailed implementation prompt text here"
-}
+SECTION 2 - NANO BANANA PROMPT:
+Create a VERY DETAILED comprehensive implementation guide (minimum 15-20 sentences, 4-5 substantial paragraphs) that thoroughly distills the synthesized insights into actionable steps. This should comprehensively include: specific tactical recommendations with detailed rationale, detailed resource considerations and sourcing, realistic timeline guidance with concrete phases, clear success criteria and measurable metrics, key milestones for implementation, potential obstacles and mitigation strategies, and critical dependencies to monitor. Be extremely thorough and substantive - this is a critical deliverable that will guide implementation.
 
-Do not include any text before or after the JSON. Escape any quotes in your text as \\" or use single quotes instead.`;
+FORMAT YOUR RESPONSE AS FOLLOWS (NO JSON):
+CONSENSUS:
+[Your full multi-paragraph consensus here]
+
+NANO BANANA PROMPT:
+[Your full detailed implementation prompt here]
+
+Do not include any additional text. Separate the sections clearly with the headers above.`;
 
       try {
         console.log("[DEBUG] Making synthesis API call via OpenRouter...");
         const synthesisResponse = await openrouterClient!.chat.completions.create({
           model: "google/gemini-2.5-pro",
           messages: [
-            { role: "system", content: "You are The Prophet, a master synthesizer. You MUST respond with ONLY a valid JSON object. No text before or after. Use exactly this structure: {\"consensus\": \"...\", \"nanoPrompt\": \"...\"}. Your responses must be thorough, multi-paragraph, detailed, and substantive. Do not truncate or summarize." },
+            { role: "system", content: "You are The Prophet, a master synthesizer. Respond with ONLY plain text paragraphs. Use the exact format: CONSENSUS: [paragraphs] NANO BANANA PROMPT: [paragraphs]. No markdown, no JSON, no extra text. Your responses must be thorough, multi-paragraph, extremely detailed, and substantive. Do not truncate or summarize." },
             { role: "user", content: synthesisPrompt }
           ],
           temperature: 0.7,
@@ -153,41 +157,34 @@ Do not include any text before or after the JSON. Escape any quotes in your text
         });
 
         console.log("[DEBUG] Prophet synthesis response received");
-        const synthesisContent = synthesisResponse.choices[0].message.content || "{}";
-        console.log("[DEBUG] Full synthesis response:", synthesisContent.substring(0, 1000));
+        const synthesisContent = synthesisResponse.choices[0].message.content || "";
+        console.log("[DEBUG] Full synthesis response:", synthesisContent.substring(0, 1500));
         let consensus = "";
         let nanoPrompt = "";
 
-        try {
-          // Try to extract JSON from the response
-          let jsonContent = synthesisContent;
-          
-          // If response contains JSON in markdown code blocks, extract it
-          const jsonMatch = synthesisContent.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
-          if (jsonMatch) {
-            jsonContent = jsonMatch[1];
-            console.log("[DEBUG] Extracted JSON from markdown code block");
-          }
-          
-          const parsed = JSON.parse(jsonContent);
-          consensus = parsed.consensus || "Unable to generate consensus.";
-          nanoPrompt = parsed.nanoPrompt || "Unable to generate prompt.";
-          console.log("[DEBUG] JSON parsing successful");
-          console.log("[DEBUG] Nano prompt length:", nanoPrompt.length, "characters");
-        } catch (e) {
-          // Fallback if JSON parsing fails
-          console.log("[DEBUG] JSON parsing failed, attempting text extraction");
-          console.log("[DEBUG] Raw response:", synthesisContent.substring(0, 500));
-          
-          // Try to at least split the content into consensus and prompt
-          if (synthesisContent.includes("nanoPrompt") || synthesisContent.includes("nano")) {
-            const parts = synthesisContent.split(/nano\s*banana\s*prompt|nano\s*prompt/i);
-            consensus = parts[0] || synthesisContent;
-            nanoPrompt = parts[1] || `Implement: ${idea.slice(0, 100)}...`;
-          } else {
-            consensus = synthesisContent;
-            nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
-          }
+        // Parse plain text response with CONSENSUS: and NANO BANANA PROMPT: headers
+        const consensusMatch = synthesisContent.match(/CONSENSUS:\s*([\s\S]*?)(?:NANO\s+BANANA\s+PROMPT:|$)/i);
+        const nanoMatch = synthesisContent.match(/NANO\s+BANANA\s+PROMPT:\s*([\s\S]*?)$/i);
+        
+        if (consensusMatch && consensusMatch[1]) {
+          consensus = consensusMatch[1].trim();
+          console.log("[DEBUG] Extracted consensus, length:", consensus.length, "characters");
+        }
+        
+        if (nanoMatch && nanoMatch[1]) {
+          nanoPrompt = nanoMatch[1].trim();
+          console.log("[DEBUG] Extracted nano banana prompt, length:", nanoPrompt.length, "characters");
+        }
+        
+        // Fallback if parsing fails
+        if (!consensus || consensus.length < 50) {
+          console.log("[DEBUG] Consensus extraction failed or too short, using full response as consensus");
+          consensus = synthesisContent;
+        }
+        
+        if (!nanoPrompt || nanoPrompt.length < 100) {
+          console.log("[DEBUG] Nano banana prompt extraction failed or too short");
+          nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
         }
 
         // Save to database
