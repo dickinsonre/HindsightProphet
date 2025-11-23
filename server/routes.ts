@@ -130,7 +130,7 @@ Your task:
    - Provide a holistic assessment that is richer than any single perspective
    - Include specific, actionable guidance for implementation
 
-2. Create a "nano banana prompt" - a comprehensive implementation guide (minimum 8-10 sentences, 2-3 full paragraphs) that distills the synthesized insights into actionable steps. This should include: specific tactical recommendations, resource considerations, timeline guidance, success criteria, and key milestones for implementation.
+2. Create a "nano banana prompt" - a VERY DETAILED comprehensive implementation guide (minimum 15-20 sentences, 4-5 substantial paragraphs) that thoroughly distills the synthesized insights into actionable steps. This should comprehensively include: specific tactical recommendations with rationale, detailed resource considerations, realistic timeline guidance with phases, clear success criteria and metrics, key milestones for implementation, potential obstacles and mitigation strategies, and dependencies to monitor. Be thorough and substantive - this is a critical deliverable.
 
 Respond in this exact JSON format:
 {
@@ -143,11 +143,11 @@ Respond in this exact JSON format:
         const synthesisResponse = await openrouterClient!.chat.completions.create({
           model: "google/gemini-2.5-pro",
           messages: [
-            { role: "system", content: "You are The Prophet, a master synthesizer who creates comprehensive clarity from multiple viewpoints. Provide thorough, multi-paragraph analyses that deeply integrate diverse perspectives. Always respond in valid JSON format with detailed, actionable insights." },
+            { role: "system", content: "You are The Prophet, a master synthesizer who creates comprehensive clarity from multiple viewpoints. Provide thorough, multi-paragraph analyses that deeply integrate diverse perspectives. Always respond in valid JSON format with detailed, actionable insights. IMPORTANT: Generate LONG, SUBSTANTIVE responses - do not truncate or summarize." },
             { role: "user", content: synthesisPrompt }
           ],
           temperature: 0.7,
-          max_tokens: 4000,
+          max_tokens: 8000,
         });
 
         console.log("[DEBUG] Prophet synthesis response received");
