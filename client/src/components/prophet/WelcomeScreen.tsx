@@ -21,7 +21,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
               AI-Powered Oracle for Legacy Stormwater Models
             </p>
             <p className="text-lg text-purple-300 font-display italic">
-              Hindsight is 20/20
+              Hindsight is 20/20?
             </p>
           </div>
         </div>
