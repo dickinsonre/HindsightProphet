@@ -18,7 +18,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
               </span>
             </h1>
             <p className="text-xl text-muted-foreground font-mono">
-              AI-Powered Oracle for System Analysis
+              AI-Powered Oracle for Legacy Stormwater Models
             </p>
             <p className="text-lg text-purple-300 font-display italic">
               Hindsight is 20/20
