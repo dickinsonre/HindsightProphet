@@ -2,10 +2,11 @@ import { useState } from "react";
 import { InputSection } from "@/components/prophet/InputSection";
 import { ProcessingView } from "@/components/prophet/ProcessingView";
 import { ResultsView } from "@/components/prophet/ResultsView";
+import { WelcomeScreen } from "@/components/prophet/WelcomeScreen";
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProphetPage() {
-  const [viewState, setViewState] = useState<"input" | "processing" | "results">("input");
+  const [viewState, setViewState] = useState<"welcome" | "input" | "processing" | "results">("welcome");
   const [originalIdea, setOriginalIdea] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [consensus, setConsensus] = useState("");
@@ -50,6 +51,7 @@ export default function ProphetPage() {
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/30">
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-purple-900/20 via-background to-background z-0 pointer-events-none"></div>
       <div className="relative z-10">
+        {viewState === "welcome" && <WelcomeScreen onEnter={() => setViewState("input")} />}
         {viewState === "input" && <InputSection onSubmit={handleProphecy} />}
         {viewState === "processing" && <ProcessingView stage="thinking" />}
         {viewState === "results" && (

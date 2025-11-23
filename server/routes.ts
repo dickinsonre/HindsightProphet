@@ -130,7 +130,7 @@ Your task:
    - Provide a holistic assessment that is richer than any single perspective
    - Include specific, actionable guidance for implementation
 
-2. Create a "nano banana prompt" - a concise but detailed implementation instruction (3-4 sentences) that captures the essence of the synthesized insights.
+2. Create a "nano banana prompt" - a comprehensive implementation guide (minimum 8-10 sentences, 2-3 full paragraphs) that distills the synthesized insights into actionable steps. This should include: specific tactical recommendations, resource considerations, timeline guidance, success criteria, and key milestones for implementation.
 
 Respond in this exact JSON format:
 {
