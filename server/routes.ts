@@ -91,10 +91,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             model: "google/gemini-2.5-pro",
             messages: [
               { role: "system", content: persona.systemPrompt },
-              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide a detailed analysis with specific insights and recommendations. Write 4-5 sentences minimum.` }
+              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide a comprehensive, multi-paragraph analysis (minimum 3-4 substantial paragraphs) with detailed insights, specific examples, and actionable recommendations. Each paragraph should develop a distinct aspect of your perspective.` }
             ],
             temperature: 0.7,
-            max_tokens: 600,
+            max_tokens: 2000,
           });
 
           console.log(`[DEBUG] ${persona.name} response received successfully`);
@@ -120,15 +120,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 Original Idea: "${idea}"
 
-${aiResponses.map((r, i) => `${i + 1}. ${r.persona}: ${r.suggestion}`).join('\n\n')}
+${aiResponses.map((r, i) => `${i + 1}. ${r.persona}:\n${r.suggestion}`).join('\n\n')}
 
 Your task:
-1. Synthesize these four perspectives into a comprehensive consensus that identifies: key strengths, potential risks, innovative opportunities, and practical considerations. Write 5-7 detailed sentences.
-2. Create a "nano banana prompt" - a concise implementation instruction (2-3 sentences) that captures the essence of the merged insights and guides execution.
+1. Synthesize these four perspectives into a comprehensive, multi-paragraph consensus (minimum 4-5 substantial paragraphs). Your synthesis should:
+   - Integrate the key insights from all four perspectives
+   - Identify points of agreement and tension between viewpoints
+   - Highlight critical strengths, risks, and opportunities
+   - Provide a holistic assessment that is richer than any single perspective
+   - Include specific, actionable guidance for implementation
+
+2. Create a "nano banana prompt" - a concise but detailed implementation instruction (3-4 sentences) that captures the essence of the synthesized insights.
 
 Respond in this exact JSON format:
 {
-  "consensus": "your comprehensive merged analysis here",
+  "consensus": "your multi-paragraph comprehensive synthesis here",
   "nanoPrompt": "your detailed implementation prompt here"
 }`;
 
@@ -137,11 +143,11 @@ Respond in this exact JSON format:
         const synthesisResponse = await openrouterClient!.chat.completions.create({
           model: "google/gemini-2.5-pro",
           messages: [
-            { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format with detailed, actionable insights." },
+            { role: "system", content: "You are The Prophet, a master synthesizer who creates comprehensive clarity from multiple viewpoints. Provide thorough, multi-paragraph analyses that deeply integrate diverse perspectives. Always respond in valid JSON format with detailed, actionable insights." },
             { role: "user", content: synthesisPrompt }
           ],
           temperature: 0.7,
-          max_tokens: 1000,
+          max_tokens: 4000,
         });
 
         console.log("[DEBUG] Prophet synthesis response received");
