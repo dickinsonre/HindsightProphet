@@ -82,13 +82,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("[DEBUG] Persona models selected: All using Gemini with different personalities");
 
-      // Call all 4 AIs in parallel - all using Gemini
+      // Call all 4 AIs in parallel - all using Gemini via OpenRouter
       const aiPromises = personas.map(async (persona) => {
-        console.log(`[DEBUG] Calling ${persona.name} with Gemini`);
+        console.log(`[DEBUG] Calling ${persona.name} with Gemini via OpenRouter`);
         
         try {
-          const response = await geminiClient!.chat.completions.create({
-            model: "gemini-2.0-flash",
+          const response = await openrouterClient!.chat.completions.create({
+            model: "google/gemini-2.0-flash-exp:free",
             messages: [
               { role: "system", content: persona.systemPrompt },
               { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
@@ -133,9 +133,9 @@ Respond in this exact JSON format:
 }`;
 
       try {
-        console.log("[DEBUG] Making synthesis API call...");
-        const synthesisResponse = await geminiClient!.chat.completions.create({
-          model: "gemini-2.0-flash",
+        console.log("[DEBUG] Making synthesis API call via OpenRouter...");
+        const synthesisResponse = await openrouterClient!.chat.completions.create({
+          model: "google/gemini-2.0-flash-exp:free",
           messages: [
             { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
             { role: "user", content: synthesisPrompt }
