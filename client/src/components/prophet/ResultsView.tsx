@@ -55,9 +55,9 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
             <h3 className="text-2xl font-display text-primary tracking-widest uppercase border-b border-primary/20 pb-4">
               Merged Consensus
             </h3>
-            <p className="text-lg md:text-xl leading-relaxed font-light text-foreground/90">
+            <div className="text-lg md:text-xl leading-relaxed font-light text-foreground/90 whitespace-pre-wrap space-y-6">
               {consensus}
-            </p>
+            </div>
             
             <div className="pt-8 mt-8 border-t border-white/5">
                <div className="flex items-center justify-between mb-2">
