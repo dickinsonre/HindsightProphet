@@ -67,7 +67,7 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
                    {copied ? "Copied" : "Copy Prompt"}
                  </Button>
                </div>
-               <div className="bg-black/50 rounded-md p-4 border border-primary/20 font-mono text-sm text-primary/80 break-all">
+               <div className="bg-black/50 rounded-md p-4 border border-primary/20 text-sm text-primary/80 whitespace-pre-wrap leading-relaxed">
                  {nanoPrompt}
                </div>
             </div>
@@ -94,10 +94,10 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
                   <span className="text-xs text-muted-foreground font-mono uppercase">Analysis Complete</span>
                 </div>
               </div>
-              <ScrollArea className="h-[150px] pr-4">
-                <p className="text-sm text-muted-foreground font-mono leading-relaxed">
+              <ScrollArea className="h-[300px] pr-4">
+                <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
                   {res.suggestion}
-                </p>
+                </div>
               </ScrollArea>
             </Card>
           </motion.div>
