@@ -56,56 +56,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         hasOpenRouter
       });
 
-      // Define the four AI personas - use available models
+      // Define the four AI personas - all use Gemini with different personalities
       const personas = [
         {
           name: "The Architect",
           color: "cyan",
-          client: openaiClient || openrouterClient,
-          model: hasOpenAI ? "gpt-4o" : "openai/gpt-4-turbo",
           systemPrompt: "You are The Architect, a structural systems analyst. Your role is to evaluate ideas for technical scalability, modularity, and architectural integrity. Focus on identifying single points of failure, bottlenecks, and opportunities for decentralized design. Be precise and technical."
         },
         {
           name: "The Historian",
           color: "blue",
-          client: anthropicClient || openrouterClient,
-          model: hasAnthropic ? "claude-sonnet-4-5" : "anthropic/claude-3.5-sonnet",
           systemPrompt: "You are The Historian, a temporal analyst who learns from past failures. Your role is to identify patterns from historical systems and warn against repeating old mistakes. Reference real-world examples of similar systems that failed or succeeded. Be wise and cautionary."
         },
         {
           name: "The Innovator",
           color: "lime",
-          client: openrouterClient,
-          model: "qwen/qvq-72b-preview",
           systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
         },
         {
           name: "The Skeptic",
           color: "magenta",
-          client: openrouterClient,
-          model: "qwen/qvq-72b-preview",
           systemPrompt: "You are The Skeptic, a pragmatic cost-benefit analyst. Your role is to challenge assumptions, identify hidden costs, and advocate for simplicity over complexity. Question maintenance burdens and sustainability. Be critical but constructive."
         }
       ];
 
-      console.log("[DEBUG] Persona models selected:", personas.map(p => ({ name: p.name, model: p.model })));
+      console.log("[DEBUG] Persona models selected: All using Gemini with different personalities");
 
-      // Call all 4 AIs in parallel
+      // Call all 4 AIs in parallel - all using Gemini
       const aiPromises = personas.map(async (persona) => {
-        console.log(`[DEBUG] Calling ${persona.name} with model ${persona.model}`);
+        console.log(`[DEBUG] Calling ${persona.name} with Gemini`);
         
-        if (!persona.client) {
-          console.log(`[DEBUG] ${persona.name} has no client available`);
-          return {
-            persona: persona.name,
-            color: persona.color,
-            suggestion: "AI provider not available. Please approve the integration setup."
-          };
-        }
-
         try {
-          const response = await persona.client.chat.completions.create({
-            model: persona.model,
+          const response = await geminiClient!.chat.completions.create({
+            model: "gemini-2.0-flash",
             messages: [
               { role: "system", content: persona.systemPrompt },
               { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
@@ -130,11 +113,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const aiResponses = await Promise.all(aiPromises);
       console.log("[DEBUG] All AI responses received");
 
-      // Now synthesize with the Prophet using GPT-4 (excellent at synthesis and reasoning)
-      const prophetClient = openaiClient || openrouterClient;
-      const prophetModel = hasOpenAI ? "gpt-4o" : "openai/gpt-4-turbo";
-
-      console.log("[DEBUG] Starting Prophet synthesis with model:", prophetModel);
+      // Now synthesize with the Prophet using Gemini
+      console.log("[DEBUG] Starting Prophet synthesis with Gemini");
 
       const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
 
@@ -154,8 +134,8 @@ Respond in this exact JSON format:
 
       try {
         console.log("[DEBUG] Making synthesis API call...");
-        const synthesisResponse = await prophetClient!.chat.completions.create({
-          model: prophetModel,
+        const synthesisResponse = await geminiClient!.chat.completions.create({
+          model: "gemini-2.0-flash",
           messages: [
             { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
             { role: "user", content: synthesisPrompt }
