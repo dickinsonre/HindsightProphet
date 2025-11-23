@@ -91,10 +91,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             model: "google/gemini-2.5-pro",
             messages: [
               { role: "system", content: persona.systemPrompt },
-              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
+              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide a detailed analysis with specific insights and recommendations. Write 4-5 sentences minimum.` }
             ],
-            temperature: 0.8,
-            max_tokens: 300,
+            temperature: 0.7,
+            max_tokens: 600,
           });
 
           console.log(`[DEBUG] ${persona.name} response received successfully`);
@@ -123,13 +123,13 @@ Original Idea: "${idea}"
 ${aiResponses.map((r, i) => `${i + 1}. ${r.persona}: ${r.suggestion}`).join('\n\n')}
 
 Your task:
-1. Merge these perspectives into a cohesive, actionable consensus (3-4 sentences)
-2. Then create a "nano banana prompt" - a single concise instruction (1-2 sentences) that captures the essence of the merged idea and could be used to guide implementation
+1. Synthesize these four perspectives into a comprehensive consensus that identifies: key strengths, potential risks, innovative opportunities, and practical considerations. Write 5-7 detailed sentences.
+2. Create a "nano banana prompt" - a concise implementation instruction (2-3 sentences) that captures the essence of the merged insights and guides execution.
 
 Respond in this exact JSON format:
 {
-  "consensus": "your merged analysis here",
-  "nanoPrompt": "your implementation prompt here"
+  "consensus": "your comprehensive merged analysis here",
+  "nanoPrompt": "your detailed implementation prompt here"
 }`;
 
       try {
@@ -137,11 +137,11 @@ Respond in this exact JSON format:
         const synthesisResponse = await openrouterClient!.chat.completions.create({
           model: "google/gemini-2.5-pro",
           messages: [
-            { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
+            { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format with detailed, actionable insights." },
             { role: "user", content: synthesisPrompt }
           ],
           temperature: 0.7,
-          max_tokens: 500,
+          max_tokens: 1000,
         });
 
         console.log("[DEBUG] Prophet synthesis response received");
