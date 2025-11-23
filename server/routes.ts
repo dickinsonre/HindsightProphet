@@ -91,10 +91,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             model: "google/gemini-2.5-pro",
             messages: [
               { role: "system", content: persona.systemPrompt },
-              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide a comprehensive, multi-paragraph analysis (minimum 3-4 substantial paragraphs) with detailed insights, specific examples, and actionable recommendations. Each paragraph should develop a distinct aspect of your perspective.` }
+              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide a comprehensive, multi-paragraph analysis (minimum 3-4 substantial paragraphs) with detailed insights, specific examples, and actionable recommendations. Each paragraph should develop a distinct aspect of your perspective. Be thorough and complete - do not truncate your response.` }
             ],
             temperature: 0.7,
-            max_tokens: 2000,
+            max_tokens: 4000,
           });
 
           console.log(`[DEBUG] ${persona.name} response received successfully`);
