@@ -88,7 +88,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         try {
           const response = await openrouterClient!.chat.completions.create({
-            model: "google/gemini-2.0-flash-exp:free",
+            model: "google/gemini-2.5-pro",
             messages: [
               { role: "system", content: persona.systemPrompt },
               { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide your analysis in 2-3 sentences.` }
@@ -135,7 +135,7 @@ Respond in this exact JSON format:
       try {
         console.log("[DEBUG] Making synthesis API call via OpenRouter...");
         const synthesisResponse = await openrouterClient!.chat.completions.create({
-          model: "google/gemini-2.0-flash-exp:free",
+          model: "google/gemini-2.5-pro",
           messages: [
             { role: "system", content: "You are The Prophet, a master synthesizer who creates clarity from multiple viewpoints. Always respond in valid JSON format." },
             { role: "user", content: synthesisPrompt }
