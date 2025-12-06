@@ -1,14 +1,21 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb } from "lucide-react";
 
 interface WelcomeScreenProps {
-  onEnter: () => void;
+  onEnter: (initialIdea?: string) => void;
 }
 
 export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
+  const examplePrompts = [
+    "Should we migrate from InfoSWMM RDII Analyst to a modern Python-based approach?",
+    "What are the risks of replacing legacy Ruby scripts with modern automation?",
+    "How can we modernize a 15-year-old stormwater model while preserving validation?",
+    "Evaluate using AI-based flood forecasting instead of traditional deterministic models"
+  ];
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl w-full space-y-12">
+      <div className="max-w-4xl w-full space-y-12">
         {/* Header */}
         <div className="text-center space-y-6">
           <div className="space-y-2">
@@ -36,66 +43,88 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </p>
           </div>
 
-          {/* The Four Perspectives */}
+          {/* The Four Perspectives with Icons */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-8">
-            <div className="border border-cyan-400/30 rounded-lg p-4 bg-cyan-400/5">
-              <h3 className="text-cyan-400 font-bold mb-2">The Architect</h3>
-              <p className="text-sm text-muted-foreground">
-                Evaluates technical scalability, modularity, and architectural integrity
-              </p>
+            <div className="border border-cyan-400/30 rounded-lg p-4 bg-cyan-400/5 flex items-start gap-3">
+              <Zap className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
+              <div className="text-left">
+                <h3 className="text-cyan-400 font-bold mb-1">The Architect</h3>
+                <p className="text-sm text-muted-foreground">
+                  Technical scalability, modularity & integrity
+                </p>
+              </div>
             </div>
-            <div className="border border-blue-400/30 rounded-lg p-4 bg-blue-400/5">
-              <h3 className="text-blue-400 font-bold mb-2">The Historian</h3>
-              <p className="text-sm text-muted-foreground">
-                Identifies patterns from past failures and learns from historical systems
-              </p>
+            <div className="border border-blue-400/30 rounded-lg p-4 bg-blue-400/5 flex items-start gap-3">
+              <Clock className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+              <div className="text-left">
+                <h3 className="text-blue-400 font-bold mb-1">The Historian</h3>
+                <p className="text-sm text-muted-foreground">
+                  Historical patterns & past failures
+                </p>
+              </div>
             </div>
-            <div className="border border-lime-400/30 rounded-lg p-4 bg-lime-400/5">
-              <h3 className="text-lime-400 font-bold mb-2">The Innovator</h3>
-              <p className="text-sm text-muted-foreground">
-                Pushes boundaries with emerging technologies and unconventional approaches
-              </p>
+            <div className="border border-lime-400/30 rounded-lg p-4 bg-lime-400/5 flex items-start gap-3">
+              <Lightbulb className="w-5 h-5 text-lime-400 flex-shrink-0 mt-0.5" />
+              <div className="text-left">
+                <h3 className="text-lime-400 font-bold mb-1">The Innovator</h3>
+                <p className="text-sm text-muted-foreground">
+                  Emerging tech & unconventional approaches
+                </p>
+              </div>
             </div>
-            <div className="border border-pink-400/30 rounded-lg p-4 bg-pink-400/5">
-              <h3 className="text-pink-400 font-bold mb-2">The Skeptic</h3>
-              <p className="text-sm text-muted-foreground">
-                Challenges assumptions and advocates for simplicity and sustainability
-              </p>
+            <div className="border border-pink-400/30 rounded-lg p-4 bg-pink-400/5 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-pink-400 flex-shrink-0 mt-0.5" />
+              <div className="text-left">
+                <h3 className="text-pink-400 font-bold mb-1">The Skeptic</h3>
+                <p className="text-sm text-muted-foreground">
+                  Challenges & hidden costs
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Example Prompts */}
+          <div className="space-y-3 py-4">
+            <h2 className="text-2xl font-semibold">Try an Example</h2>
+            <p className="text-sm text-muted-foreground mb-4">Click any example to get started instantly:</p>
+            <div className="grid grid-cols-1 gap-2">
+              {examplePrompts.map((prompt, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => onEnter(prompt)}
+                  className="text-left p-3 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary/10 hover:border-primary/40 transition-colors text-sm text-muted-foreground hover:text-primary/90"
+                  data-testid={`button-example-prompt-${idx}`}
+                >
+                  <span className="font-mono text-primary/60 mr-2">→</span>{prompt}
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Process */}
-          <div className="space-y-4">
+          <div className="space-y-4 pt-4">
             <h2 className="text-2xl font-semibold">What You'll Receive</h2>
             <ul className="space-y-3 text-muted-foreground">
               <li className="flex gap-3">
-                <span className="text-purple-400 font-bold">1.</span>
-                <span><strong>Individual Analyses</strong> — Each oracle provides a detailed multi-paragraph perspective on your idea</span>
+                <span className="text-cyan-400 font-bold">①</span>
+                <span><strong>Individual Analyses</strong> — Each oracle provides detailed multi-paragraph perspectives</span>
               </li>
               <li className="flex gap-3">
-                <span className="text-purple-400 font-bold">2.</span>
-                <span><strong>Unified Consensus</strong> — The Prophet synthesizes all viewpoints into a comprehensive analysis highlighting strengths, risks, and opportunities</span>
+                <span className="text-blue-400 font-bold">②</span>
+                <span><strong>Unified Consensus</strong> — Synthesized analysis of all viewpoints with strengths, risks, and opportunities</span>
               </li>
               <li className="flex gap-3">
-                <span className="text-purple-400 font-bold">3.</span>
-                <span><strong>Nano Banana Prompt</strong> — A detailed implementation guide with actionable steps, resources, timelines, and success criteria</span>
+                <span className="text-lime-400 font-bold">③</span>
+                <span><strong>Nano Banana Prompt</strong> — Detailed implementation guide with tactics, resources, timelines & success criteria</span>
               </li>
             </ul>
-          </div>
-
-          <div className="space-y-4">
-            <h2 className="text-2xl font-semibold">Perfect For</h2>
-            <p className="text-muted-foreground">
-              System designs, engineering models, business ideas, product concepts, technical architectures, 
-              and any complex problem where multiple perspectives create better solutions
-            </p>
           </div>
         </div>
 
         {/* CTA Button */}
         <div className="flex justify-center pt-8">
           <Button
-            onClick={onEnter}
+            onClick={() => onEnter()}
             size="lg"
             className="gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
             data-testid="button-enter-oracle"

@@ -2,17 +2,47 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
+import { Sparkles, ChevronDown } from "lucide-react";
 
 interface InputSectionProps {
   onSubmit: (idea: string) => void;
+  initialIdea?: string;
 }
 
-export function InputSection({ onSubmit }: InputSectionProps) {
-  const [idea, setIdea] = useState("");
+export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) {
+  const [idea, setIdea] = useState(initialIdea);
+  const [showContext, setShowContext] = useState(false);
+  const [context, setContext] = useState({
+    industry: "stormwater",
+    techStack: "",
+    depth: "comprehensive"
+  });
+
+  const contextOptions = {
+    industry: [
+      { value: "stormwater", label: "Stormwater/CSO Modeling" },
+      { value: "water-distribution", label: "Water Distribution Systems" },
+      { value: "coastal", label: "Coastal/Estuary Management" },
+      { value: "general", label: "General Engineering" }
+    ],
+    depth: [
+      { value: "quick", label: "Quick (brief analysis)" },
+      { value: "comprehensive", label: "Comprehensive (detailed)" }
+    ]
+  };
+
+  const handleSubmit = () => {
+    if (idea) {
+      let fullPrompt = idea;
+      if (showContext && (context.industry || context.techStack || context.depth)) {
+        fullPrompt += `\n\n[Context: Industry: ${context.industry}, Tech Stack: ${context.techStack || 'general'}, Analysis Depth: ${context.depth}]`;
+      }
+      onSubmit(fullPrompt);
+    }
+  };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] max-w-3xl mx-auto px-6 space-y-12 text-center">
+    <div className="flex flex-col items-center justify-center min-h-[80vh] max-w-4xl mx-auto px-6 space-y-8 text-center">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -43,11 +73,67 @@ export function InputSection({ onSubmit }: InputSectionProps) {
             data-testid="input-idea"
           />
         </div>
+
+        {/* Context Configuration */}
+        <div className="border border-white/10 rounded-lg bg-black/20 p-4 space-y-3">
+          <button
+            onClick={() => setShowContext(!showContext)}
+            className="w-full flex items-center justify-between text-sm font-mono text-primary/80 hover:text-primary transition-colors"
+            data-testid="button-toggle-context"
+          >
+            <span className="text-xs uppercase tracking-wider">Analysis Context (Optional)</span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${showContext ? 'rotate-180' : ''}`} />
+          </button>
+
+          {showContext && (
+            <div className="space-y-3 pt-3 border-t border-white/5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-left text-xs">
+                <div>
+                  <label className="block text-muted-foreground mb-1 uppercase">Industry</label>
+                  <select
+                    value={context.industry}
+                    onChange={(e) => setContext({...context, industry: e.target.value})}
+                    className="w-full bg-black/40 border border-white/10 rounded px-2 py-1 text-white/80 text-xs focus:border-primary/40"
+                    data-testid="select-industry"
+                  >
+                    {contextOptions.industry.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-muted-foreground mb-1 uppercase">Tech Stack</label>
+                  <input
+                    type="text"
+                    placeholder="e.g., SWMM5, Python, ICM"
+                    value={context.techStack}
+                    onChange={(e) => setContext({...context, techStack: e.target.value})}
+                    className="w-full bg-black/40 border border-white/10 rounded px-2 py-1 text-white/80 text-xs focus:border-primary/40"
+                    data-testid="input-techstack"
+                  />
+                </div>
+                <div>
+                  <label className="block text-muted-foreground mb-1 uppercase">Depth</label>
+                  <select
+                    value={context.depth}
+                    onChange={(e) => setContext({...context, depth: e.target.value})}
+                    className="w-full bg-black/40 border border-white/10 rounded px-2 py-1 text-white/80 text-xs focus:border-primary/40"
+                    data-testid="select-depth"
+                  >
+                    {contextOptions.depth.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
         
         <Button 
           size="lg"
           className="w-full md:w-auto px-12 py-8 text-xl font-display tracking-widest bg-primary text-black hover:bg-primary/90 hover:scale-105 transition-all duration-300 shadow-[0_0_30px_rgba(255,200,0,0.4)]"
-          onClick={() => idea && onSubmit(idea)}
+          onClick={handleSubmit}
           disabled={!idea}
           data-testid="button-submit"
         >

@@ -11,7 +11,15 @@ export default function ProphetPage() {
   const [results, setResults] = useState<any[]>([]);
   const [consensus, setConsensus] = useState("");
   const [nanoPrompt, setNanoPrompt] = useState("");
+  const [initialIdea, setInitialIdea] = useState("");
   const { toast } = useToast();
+
+  const handleEnter = (idea?: string) => {
+    if (idea) {
+      setInitialIdea(idea);
+    }
+    setViewState("input");
+  };
 
   const handleProphecy = async (idea: string) => {
     setOriginalIdea(idea);
@@ -51,8 +59,8 @@ export default function ProphetPage() {
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/30">
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-purple-900/20 via-background to-background z-0 pointer-events-none"></div>
       <div className="relative z-10">
-        {viewState === "welcome" && <WelcomeScreen onEnter={() => setViewState("input")} />}
-        {viewState === "input" && <InputSection onSubmit={handleProphecy} />}
+        {viewState === "welcome" && <WelcomeScreen onEnter={handleEnter} />}
+        {viewState === "input" && <InputSection onSubmit={handleProphecy} initialIdea={initialIdea} />}
         {viewState === "processing" && <ProcessingView stage="thinking" />}
         {viewState === "results" && (
           <ResultsView 
