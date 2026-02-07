@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Orb } from "./Orb";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Copy, Check, Zap, Clock, Lightbulb, AlertCircle } from "lucide-react";
+import { Copy, Check, Zap, Clock, Lightbulb, AlertCircle, Scale, Wrench, Share2, Download } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -20,42 +20,135 @@ interface ResultsViewProps {
   onReset: () => void;
 }
 
-const personaIcons = {
+const personaIcons: Record<string, any> = {
   "The Architect": Zap,
   "The Historian": Clock,
   "The Innovator": Lightbulb,
-  "The Skeptic": AlertCircle
+  "The Skeptic": AlertCircle,
+  "The Regulator": Scale,
+  "The Operator": Wrench
 };
 
-const personaColors = {
-  "The Architect": "text-cyan-400",
-  "The Historian": "text-blue-400",
-  "The Innovator": "text-lime-400",
-  "The Skeptic": "text-pink-400"
-};
-
-const personaBorders = {
-  "The Architect": "border-cyan-400/30",
-  "The Historian": "border-blue-400/30",
-  "The Innovator": "border-lime-400/30",
-  "The Skeptic": "border-pink-400/30"
-};
-
-const personaBgGradients = {
-  "The Architect": "from-cyan-400/10 to-transparent",
-  "The Historian": "from-blue-400/10 to-transparent",
-  "The Innovator": "from-lime-400/10 to-transparent",
-  "The Skeptic": "from-pink-400/10 to-transparent"
+const personaStyles: Record<string, { text: string; border: string; bg: string; headerFont: string; bodyStyle: string }> = {
+  "The Architect": {
+    text: "text-slate-200",
+    border: "border-slate-400/40",
+    bg: "from-slate-800/50 to-slate-900/30",
+    headerFont: "font-mono uppercase tracking-wide text-slate-200",
+    bodyStyle: "text-slate-300/80"
+  },
+  "The Historian": {
+    text: "text-amber-300",
+    border: "border-amber-600/40",
+    bg: "from-amber-950/30 to-stone-900/30",
+    headerFont: "font-display italic text-amber-300",
+    bodyStyle: "text-amber-200/70"
+  },
+  "The Innovator": {
+    text: "text-emerald-300",
+    border: "border-emerald-400/40",
+    bg: "from-emerald-950/30 to-black/30",
+    headerFont: "font-mono text-emerald-300",
+    bodyStyle: "text-emerald-300/70"
+  },
+  "The Skeptic": {
+    text: "text-red-400",
+    border: "border-red-500/40",
+    bg: "from-red-950/30 to-black/30",
+    headerFont: "font-bold uppercase tracking-wide text-red-400",
+    bodyStyle: "text-red-300/70 font-medium"
+  },
+  "The Regulator": {
+    text: "text-violet-300",
+    border: "border-violet-400/40",
+    bg: "from-violet-950/30 to-black/30",
+    headerFont: "font-mono uppercase tracking-wide text-violet-300",
+    bodyStyle: "text-violet-300/70"
+  },
+  "The Operator": {
+    text: "text-orange-300",
+    border: "border-orange-500/40",
+    bg: "from-orange-950/30 to-black/30",
+    headerFont: "font-bold text-orange-300",
+    bodyStyle: "text-orange-300/70"
+  }
 };
 
 export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onReset }: ResultsViewProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedFull, setCopiedFull] = useState(false);
+  const [shared, setShared] = useState(false);
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(nanoPrompt);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const copyFullAnalysis = () => {
+    const fullText = `HINDSIGHT PROPHET ANALYSIS
+${"=".repeat(40)}
+
+QUESTION: ${originalIdea}
+
+${"=".repeat(40)}
+INDIVIDUAL PERSPECTIVES
+${"=".repeat(40)}
+
+${results.map(r => `--- ${r.persona} ---\n${r.suggestion}`).join('\n\n')}
+
+${"=".repeat(40)}
+UNIFIED CONSENSUS
+${"=".repeat(40)}
+
+${consensus}
+
+${"=".repeat(40)}
+IMPLEMENTATION ROADMAP
+${"=".repeat(40)}
+
+${nanoPrompt}`;
+    navigator.clipboard.writeText(fullText);
+    setCopiedFull(true);
+    setTimeout(() => setCopiedFull(false), 2000);
+  };
+
+  const shareAnalysis = async () => {
+    const shareText = `Hindsight Prophet Analysis: "${originalIdea.slice(0, 100)}..."
+
+Consensus: ${consensus.slice(0, 200)}...
+
+View the full analysis with Implementation Roadmap at ${window.location.href}`;
+    
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Hindsight Prophet Analysis", text: shareText });
+      } catch (e) {
+        navigator.clipboard.writeText(shareText);
+        setShared(true);
+        setTimeout(() => setShared(false), 2000);
+      }
+    } else {
+      navigator.clipboard.writeText(shareText);
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    }
+  };
+
+  // Save to local history
+  try {
+    const history = JSON.parse(localStorage.getItem("prophet_history") || "[]");
+    const exists = history.some((h: any) => h.originalIdea === originalIdea);
+    if (!exists) {
+      history.unshift({
+        originalIdea,
+        consensus: consensus.slice(0, 200),
+        timestamp: new Date().toISOString(),
+        personaCount: results.length
+      });
+      localStorage.setItem("prophet_history", JSON.stringify(history.slice(0, 20)));
+    }
+  } catch (e) {}
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 py-12 space-y-12">
@@ -89,10 +182,10 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
             
             <div className="pt-8 mt-8 border-t border-white/5">
                <div className="flex items-center justify-between mb-2">
-                 <span className="text-xs font-mono text-primary/60 uppercase tracking-wider">Nano Banana Prompt</span>
-                 <Button variant="ghost" size="sm" onClick={copyToClipboard} className="text-primary hover:text-primary hover:bg-primary/10">
+                 <span className="text-xs font-mono text-primary/60 uppercase tracking-wider">Implementation Roadmap</span>
+                 <Button variant="ghost" size="sm" onClick={copyToClipboard} className="text-primary hover:text-primary hover:bg-primary/10" data-testid="button-copy-roadmap">
                    {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-                   {copied ? "Copied" : "Copy Prompt"}
+                   {copied ? "Copied" : "Copy Roadmap"}
                  </Button>
                </div>
                <div className="bg-black/50 rounded-md p-4 border border-primary/20 text-sm text-primary/80 whitespace-pre-wrap leading-relaxed">
@@ -103,15 +196,31 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
         </Card>
       </motion.div>
 
-      {/* The 4 Perspectives - Enhanced with Visual Identity */}
+      {/* Share & Export Bar */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.3 }}
+      >
+        <div className="flex flex-wrap justify-center gap-3" data-testid="share-export-bar">
+          <Button variant="outline" size="sm" onClick={copyFullAnalysis} className="border-white/10 hover:bg-white/5 font-mono text-xs" data-testid="button-copy-full">
+            {copiedFull ? <Check className="w-4 h-4 mr-2" /> : <Download className="w-4 h-4 mr-2" />}
+            {copiedFull ? "Copied!" : "Copy Full Analysis"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={shareAnalysis} className="border-white/10 hover:bg-white/5 font-mono text-xs" data-testid="button-share">
+            {shared ? <Check className="w-4 h-4 mr-2" /> : <Share2 className="w-4 h-4 mr-2" />}
+            {shared ? "Link Copied!" : "Share with Team"}
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* The Perspectives - Enhanced with Visual Identity */}
       <div className="space-y-6">
         <h2 className="text-2xl font-display text-primary tracking-widest uppercase border-b border-primary/20 pb-4">Individual Perspectives</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {results.map((res, idx) => {
-            const Icon = personaIcons[res.persona as keyof typeof personaIcons];
-            const colorClass = personaColors[res.persona as keyof typeof personaColors];
-            const borderClass = personaBorders[res.persona as keyof typeof personaBorders];
-            const gradientClass = personaBgGradients[res.persona as keyof typeof personaBgGradients];
+            const Icon = personaIcons[res.persona] || Zap;
+            const styles = personaStyles[res.persona] || personaStyles["The Architect"];
             
             return (
               <motion.div 
@@ -120,18 +229,18 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 + (idx * 0.1) }}
               >
-                <Card className={`h-full bg-gradient-to-br ${gradientClass} border ${borderClass} hover:border-opacity-60 transition-all p-6 flex flex-col gap-4 group overflow-hidden`}>
+                <Card className={`h-full bg-gradient-to-br ${styles.bg} border ${styles.border} hover:border-opacity-60 transition-all p-6 flex flex-col gap-4 group overflow-hidden`}>
                   <div className="flex items-start gap-3 border-b border-white/5 pb-4">
-                    {Icon && <Icon className={`w-6 h-6 ${colorClass} flex-shrink-0 mt-0.5`} />}
+                    <Icon className={`w-6 h-6 ${styles.text} flex-shrink-0 mt-0.5`} />
                     <div className="flex-1">
-                      <h4 className={`font-display text-lg ${colorClass}`}>
+                      <h4 className={`text-lg ${styles.headerFont}`}>
                         {res.persona}
                       </h4>
-                      <span className="text-xs text-muted-foreground/70 font-mono uppercase">Analysis Complete</span>
+                      <span className="text-xs text-muted-foreground/50 font-mono uppercase">Analysis Complete</span>
                     </div>
                   </div>
                   <ScrollArea className="h-[300px] pr-4">
-                    <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                    <div className={`text-sm leading-relaxed whitespace-pre-wrap ${styles.bodyStyle}`}>
                       {res.suggestion}
                     </div>
                   </ScrollArea>
@@ -143,7 +252,7 @@ export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onRe
       </div>
 
       <div className="text-center pt-12">
-        <Button variant="outline" onClick={onReset} className="border-white/10 hover:bg-white/5 font-mono">
+        <Button variant="outline" onClick={onReset} className="border-white/10 hover:bg-white/5 font-mono" data-testid="button-consult-again">
           Consult Again
         </Button>
       </div>

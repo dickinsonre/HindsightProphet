@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench } from "lucide-react";
 
 interface WelcomeScreenProps {
   onEnter: (initialIdea?: string) => void;
@@ -43,21 +43,76 @@ const sampleAnalysis = {
     }
   ],
   consensus: "Hybrid migration with parallel validation over 18 months recommended. Keep InfoSWMM for production RDII analysis while building Python automation layer for batch processing, optimization, and future digital twin capabilities.",
-  nanoPrompt: "Phase 1 (Months 1-3): Build Python wrapper around existing INP files using swmmio. Phase 2 (Months 4-9): Implement parallel calibration engine. Phase 3 (Months 10-18): Validate Python results against InfoSWMM baseline with <2% deviation threshold."
+  roadmap: "Phase 1 (Months 1-3): Build Python wrapper around existing INP files using swmmio. Phase 2 (Months 4-9): Implement parallel calibration engine. Phase 3 (Months 10-18): Validate Python results against InfoSWMM baseline with <2% deviation threshold."
 };
+
+const templateCategories = [
+  {
+    name: "Migration Decisions",
+    color: "text-cyan-400",
+    border: "border-cyan-400/20",
+    bg: "bg-cyan-400/5",
+    templates: [
+      { label: "Platform Migration", prompt: "Should we migrate from [current platform] to [target platform]?" },
+      { label: "Version Upgrade Risk", prompt: "What are the risks of upgrading [software] to version [N]?" },
+      { label: "Language Migration", prompt: "Should we rewrite our [language] scripts in [new language]?" }
+    ]
+  },
+  {
+    name: "Model Management",
+    color: "text-blue-400",
+    border: "border-blue-400/20",
+    bg: "bg-blue-400/5",
+    templates: [
+      { label: "Legacy Validation", prompt: "How do we validate a [N]-year-old [model type] model?" },
+      { label: "Recalibrate vs Rebuild", prompt: "Should we recalibrate or rebuild our [system] model?" },
+      { label: "Data Quality", prompt: "How do we assess data quality in our [N]-year-old monitoring network?" }
+    ]
+  },
+  {
+    name: "Technology Evaluation",
+    color: "text-lime-400",
+    border: "border-lime-400/20",
+    bg: "bg-lime-400/5",
+    templates: [
+      { label: "Production Readiness", prompt: "Is [emerging technology] ready for production use in [domain]?" },
+      { label: "Real-time vs Passive", prompt: "Real-time control vs. passive design for [scenario]?" },
+      { label: "AI Integration", prompt: "Should we use AI/ML to augment [traditional approach]?" }
+    ]
+  },
+  {
+    name: "Infrastructure Strategy",
+    color: "text-pink-400",
+    border: "border-pink-400/20",
+    bg: "bg-pink-400/5",
+    templates: [
+      { label: "Green vs Gray", prompt: "Green infrastructure vs. gray for [scenario]?" },
+      { label: "Centralized vs Distributed", prompt: "Centralized vs. distributed treatment for [system]?" },
+      { label: "Automation ROI", prompt: "Is automating [manual process] worth the investment?" }
+    ]
+  }
+];
 
 export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   const [expandedPersona, setExpandedPersona] = useState<string | null>(null);
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
-  const examplePrompts = [
-    "Should we migrate from InfoSWMM RDII Analyst to a modern Python-based approach?",
-    "What are the risks of replacing legacy Ruby scripts with modern automation?",
-    "How can we modernize a 15-year-old stormwater model while preserving validation?",
-    "Evaluate using AI-based flood forecasting instead of traditional deterministic models"
-  ];
+  const personaCardStyles: Record<string, string> = {
+    cyan: "border-slate-400/40 bg-gradient-to-br from-slate-800/60 to-slate-900/40",
+    blue: "border-amber-600/40 bg-gradient-to-br from-amber-950/30 to-stone-900/40",
+    lime: "border-emerald-400/40 bg-gradient-to-br from-emerald-950/30 to-black/40",
+    pink: "border-red-500/40 bg-gradient-to-br from-red-950/30 to-black/40"
+  };
+
+  const personaTextStyles: Record<string, string> = {
+    cyan: "text-slate-300",
+    blue: "text-amber-200/80",
+    lime: "text-emerald-300/90",
+    pink: "text-red-300/90"
+  };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex flex-col items-center px-4 sm:px-6 lg:px-8 py-16">
       <div className="max-w-4xl w-full space-y-12">
         {/* Header */}
         <div className="text-center space-y-6">
@@ -86,60 +141,82 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </p>
           </div>
 
-          {/* The Four Perspectives with Icons */}
+          {/* The Four Perspectives - Visually Distinct */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-8">
-            <div className="border border-cyan-400/30 rounded-lg p-4 bg-cyan-400/5 flex items-start gap-3">
-              <Zap className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
+            {/* Architect - Steel blue, clean lines */}
+            <div className="border border-slate-400/40 rounded-lg p-4 bg-gradient-to-br from-slate-800/60 to-slate-900/40 flex items-start gap-3">
+              <Zap className="w-5 h-5 text-slate-300 flex-shrink-0 mt-0.5" />
               <div className="text-left">
-                <h3 className="text-cyan-400 font-bold mb-1">The Architect</h3>
-                <p className="text-sm text-muted-foreground">
-                  Technical scalability, modularity & integrity
+                <h3 className="text-slate-200 font-bold mb-1 tracking-wide font-mono text-sm uppercase">The Architect</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Technical scalability, modularity & structural integrity
                 </p>
               </div>
             </div>
-            <div className="border border-blue-400/30 rounded-lg p-4 bg-blue-400/5 flex items-start gap-3">
-              <Clock className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+            {/* Historian - Parchment/amber, serif feel */}
+            <div className="border border-amber-600/40 rounded-lg p-4 bg-gradient-to-br from-amber-950/30 to-stone-900/40 flex items-start gap-3">
+              <Clock className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
               <div className="text-left">
-                <h3 className="text-blue-400 font-bold mb-1">The Historian</h3>
-                <p className="text-sm text-muted-foreground">
-                  Historical patterns & past failures
+                <h3 className="text-amber-300 font-bold mb-1 font-display text-sm italic">The Historian</h3>
+                <p className="text-xs text-amber-200/60 leading-relaxed" style={{ fontFamily: 'Georgia, serif' }}>
+                  Historical patterns, precedents & lessons from past failures
                 </p>
               </div>
             </div>
-            <div className="border border-lime-400/30 rounded-lg p-4 bg-lime-400/5 flex items-start gap-3">
-              <Lightbulb className="w-5 h-5 text-lime-400 flex-shrink-0 mt-0.5" />
+            {/* Innovator - Electric green, modern */}
+            <div className="border border-emerald-400/40 rounded-lg p-4 bg-gradient-to-br from-emerald-950/30 to-black/40 flex items-start gap-3">
+              <Lightbulb className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
               <div className="text-left">
-                <h3 className="text-lime-400 font-bold mb-1">The Innovator</h3>
-                <p className="text-sm text-muted-foreground">
-                  Emerging tech & unconventional approaches
+                <h3 className="text-emerald-300 font-bold mb-1 font-mono text-sm">The Innovator</h3>
+                <p className="text-xs text-emerald-300/60 leading-relaxed">
+                  Emerging tech, automation & future-proof solutions
                 </p>
               </div>
             </div>
-            <div className="border border-pink-400/30 rounded-lg p-4 bg-pink-400/5 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-pink-400 flex-shrink-0 mt-0.5" />
+            {/* Skeptic - Red/warning, bold */}
+            <div className="border border-red-500/40 rounded-lg p-4 bg-gradient-to-br from-red-950/30 to-black/40 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
               <div className="text-left">
-                <h3 className="text-pink-400 font-bold mb-1">The Skeptic</h3>
-                <p className="text-sm text-muted-foreground">
-                  Challenges & hidden costs
+                <h3 className="text-red-400 font-extrabold mb-1 text-sm uppercase tracking-wide">The Skeptic</h3>
+                <p className="text-xs text-red-300/60 leading-relaxed font-semibold">
+                  Hidden costs, assumptions & sustainability challenges
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Example Prompts */}
-          <div className="space-y-3 py-4">
-            <h2 className="text-2xl font-semibold">Try an Example</h2>
-            <p className="text-sm text-muted-foreground mb-4">Click any example to get started instantly:</p>
-            <div className="grid grid-cols-1 gap-2">
-              {examplePrompts.map((prompt, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => onEnter(prompt)}
-                  className="text-left p-3 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary/10 hover:border-primary/40 transition-colors text-sm text-muted-foreground hover:text-primary/90"
-                  data-testid={`button-example-prompt-${idx}`}
-                >
-                  <span className="font-mono text-primary/60 mr-2">→</span>{prompt}
-                </button>
+          {/* Template Categories */}
+          <div className="space-y-4 py-4">
+            <h2 className="text-2xl font-semibold">Choose a Template</h2>
+            <p className="text-sm text-muted-foreground">Pick a category and customize the prompt, or write your own:</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {templateCategories.map((category) => (
+                <div key={category.name} className={`border ${category.border} rounded-lg ${category.bg} overflow-hidden`}>
+                  <button
+                    onClick={() => setExpandedCategory(expandedCategory === category.name ? null : category.name)}
+                    className={`w-full text-left p-3 flex items-center justify-between ${category.color} hover:opacity-90`}
+                    data-testid={`button-category-${category.name.toLowerCase().replace(/\s/g, '-')}`}
+                  >
+                    <span className="font-bold text-sm">{category.name}</span>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${expandedCategory === category.name ? 'rotate-180' : ''}`} />
+                  </button>
+                  {expandedCategory === category.name && (
+                    <div className="border-t border-white/5 p-2 space-y-1">
+                      {category.templates.map((template, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => onEnter(template.prompt)}
+                          className="w-full text-left p-2 rounded text-xs text-muted-foreground hover:text-white hover:bg-white/5 transition-colors"
+                          data-testid={`button-template-${category.name.toLowerCase().replace(/\s/g, '-')}-${idx}`}
+                        >
+                          <span className="font-mono text-primary/50 mr-1">→</span>
+                          <span className="font-semibold text-white/60 mr-1">{template.label}:</span>
+                          {template.prompt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           </div>
@@ -160,39 +237,21 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                 {sampleAnalysis.personas.map((persona) => {
                   const Icon = persona.icon;
                   const isExpanded = expandedPersona === persona.name;
-                  const colorMap: Record<string, string> = {
-                    cyan: "text-cyan-400",
-                    blue: "text-blue-400",
-                    lime: "text-lime-400",
-                    pink: "text-pink-400"
-                  };
-                  const bgMap: Record<string, string> = {
-                    cyan: "bg-cyan-400/5",
-                    blue: "bg-blue-400/5",
-                    lime: "bg-lime-400/5",
-                    pink: "bg-pink-400/5"
-                  };
-                  const borderMap: Record<string, string> = {
-                    cyan: "border-cyan-400/20",
-                    blue: "border-blue-400/20",
-                    lime: "border-lime-400/20",
-                    pink: "border-pink-400/20"
-                  };
 
                   return (
-                    <div key={persona.name} className={`p-4 ${bgMap[persona.color]} transition-colors`}>
+                    <div key={persona.name} className={`p-4 ${personaCardStyles[persona.color]} transition-colors`}>
                       <div className="flex items-start gap-3">
-                        <Icon className={`w-5 h-5 ${colorMap[persona.color]} flex-shrink-0 mt-0.5`} />
+                        <Icon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${persona.color === 'cyan' ? 'text-slate-300' : persona.color === 'blue' ? 'text-amber-400' : persona.color === 'lime' ? 'text-emerald-400' : 'text-red-400'}`} />
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-bold ${colorMap[persona.color]} mb-1`}>
+                          <p className={`text-sm font-bold mb-1 ${persona.color === 'cyan' ? 'text-slate-200' : persona.color === 'blue' ? 'text-amber-300' : persona.color === 'lime' ? 'text-emerald-300' : 'text-red-400'}`}>
                             {persona.name} <span className="font-normal text-muted-foreground">{persona.verb}:</span>
                           </p>
-                          <p className="text-sm text-muted-foreground leading-relaxed">
+                          <p className={`text-sm leading-relaxed whitespace-pre-wrap ${personaTextStyles[persona.color]}`}>
                             "{isExpanded ? persona.full : persona.preview}"
                           </p>
                           <button
                             onClick={() => setExpandedPersona(isExpanded ? null : persona.name)}
-                            className={`mt-2 text-xs font-mono ${colorMap[persona.color]} hover:underline flex items-center gap-1`}
+                            className={`mt-2 text-xs font-mono hover:underline flex items-center gap-1 ${persona.color === 'cyan' ? 'text-slate-400' : persona.color === 'blue' ? 'text-amber-400' : persona.color === 'lime' ? 'text-emerald-400' : 'text-red-400'}`}
                             data-testid={`button-expand-${persona.name.toLowerCase().replace(/\s/g, '-')}`}
                           >
                             {isExpanded ? (
@@ -219,36 +278,71 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                 <div className="flex items-start gap-3 mt-3 pt-3 border-t border-primary/10">
                   <ClipboardList className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-bold text-primary mb-1">Nano Banana Prompt:</p>
-                    <p className="text-xs text-muted-foreground font-mono">{sampleAnalysis.nanoPrompt}</p>
+                    <p className="text-sm font-bold text-primary mb-1">Implementation Roadmap:</p>
+                    <p className="text-xs text-muted-foreground font-mono">{sampleAnalysis.roadmap}</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Process */}
-          <div className="space-y-4 pt-4">
+          {/* What You'll Receive + Output Diagram */}
+          <div className="space-y-6 pt-4">
             <h2 className="text-2xl font-semibold">What You'll Receive</h2>
             <ul className="space-y-3 text-muted-foreground">
               <li className="flex gap-3">
-                <span className="text-cyan-400 font-bold">①</span>
+                <span className="text-cyan-400 font-bold">1</span>
                 <span><strong>Individual Analyses</strong> — Each oracle provides detailed multi-paragraph perspectives</span>
               </li>
               <li className="flex gap-3">
-                <span className="text-blue-400 font-bold">②</span>
+                <span className="text-blue-400 font-bold">2</span>
                 <span><strong>Unified Consensus</strong> — Synthesized analysis of all viewpoints with strengths, risks, and opportunities</span>
               </li>
               <li className="flex gap-3">
-                <span className="text-lime-400 font-bold">③</span>
-                <span><strong>Nano Banana Prompt</strong> — Detailed implementation guide with tactics, resources, timelines & success criteria</span>
+                <span className="text-lime-400 font-bold">3</span>
+                <span><strong>Implementation Roadmap</strong> — Detailed action plan with tactics, resources, timelines & success criteria</span>
               </li>
             </ul>
+
+            {/* Output Structure Diagram */}
+            <div className="border border-white/10 rounded-xl bg-black/30 p-6 font-mono text-xs" data-testid="output-diagram">
+              <p className="text-muted-foreground text-center mb-4 uppercase tracking-wider text-[10px]">Preview of Oracle Response</p>
+              <div className="space-y-3 max-w-sm mx-auto">
+                <div className="text-center text-primary/60 text-[10px] uppercase">Your Question</div>
+                <div className="flex justify-center"><div className="w-px h-4 bg-primary/30"></div></div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="border border-slate-400/30 rounded p-2 text-center bg-slate-800/30">
+                    <Zap className="w-3 h-3 mx-auto mb-1 text-slate-300" />
+                    <span className="text-slate-300 text-[10px]">Architect</span>
+                  </div>
+                  <div className="border border-amber-600/30 rounded p-2 text-center bg-amber-950/20">
+                    <Clock className="w-3 h-3 mx-auto mb-1 text-amber-400" />
+                    <span className="text-amber-300 text-[10px]">Historian</span>
+                  </div>
+                  <div className="border border-emerald-400/30 rounded p-2 text-center bg-emerald-950/20">
+                    <Lightbulb className="w-3 h-3 mx-auto mb-1 text-emerald-400" />
+                    <span className="text-emerald-300 text-[10px]">Innovator</span>
+                  </div>
+                  <div className="border border-red-500/30 rounded p-2 text-center bg-red-950/20">
+                    <AlertCircle className="w-3 h-3 mx-auto mb-1 text-red-400" />
+                    <span className="text-red-300 text-[10px]">Skeptic</span>
+                  </div>
+                </div>
+                <div className="flex justify-center"><div className="w-px h-4 bg-primary/30"></div></div>
+                <div className="border border-primary/30 rounded p-2 text-center bg-primary/5">
+                  <span className="text-primary text-[10px]">Unified Consensus</span>
+                </div>
+                <div className="flex justify-center"><div className="w-px h-4 bg-primary/30"></div></div>
+                <div className="border border-primary/30 rounded p-2 text-center bg-primary/10">
+                  <span className="text-primary text-[10px]">Implementation Roadmap</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* CTA Button */}
-        <div className="flex justify-center pt-8">
+        <div className="flex flex-col items-center pt-8 space-y-4">
           <Button
             onClick={() => onEnter()}
             size="lg"
@@ -257,6 +351,11 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           >
             Enter the Oracle <ArrowRight className="w-5 h-5" />
           </Button>
+          <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground/60">
+            <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> ~60 second response</span>
+            <span className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> Free — no account required</span>
+            <span className="flex items-center gap-1"><Download className="w-3 h-3" /> Results can be copied or shared</span>
+          </div>
         </div>
 
         {/* Footer */}

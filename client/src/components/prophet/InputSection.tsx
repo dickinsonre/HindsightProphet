@@ -2,15 +2,16 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ChevronDown } from "lucide-react";
+import { Sparkles, ChevronDown, Users, Users2 } from "lucide-react";
 
 interface InputSectionProps {
-  onSubmit: (idea: string) => void;
+  onSubmit: (idea: string, councilMode: "standard" | "full") => void;
   initialIdea?: string;
 }
 
 export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) {
   const [idea, setIdea] = useState(initialIdea);
+  const [councilMode, setCouncilMode] = useState<"standard" | "full">("standard");
   const [showContext, setShowContext] = useState(false);
   const [context, setContext] = useState({
     industry: "stormwater",
@@ -37,7 +38,7 @@ export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) 
       if (showContext && (context.industry || context.techStack || context.depth)) {
         fullPrompt += `\n\n[Context: Industry: ${context.industry}, Tech Stack: ${context.techStack || 'general'}, Analysis Depth: ${context.depth}]`;
       }
-      onSubmit(fullPrompt);
+      onSubmit(fullPrompt, councilMode);
     }
   };
 
@@ -73,6 +74,44 @@ export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) 
             data-testid="input-idea"
           />
         </div>
+
+        {/* Council Mode Toggle */}
+        <div className="flex justify-center gap-2" data-testid="council-toggle">
+          <button
+            onClick={() => setCouncilMode("standard")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm transition-all ${
+              councilMode === "standard"
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : "border-white/10 bg-black/20 text-muted-foreground hover:border-white/20"
+            }`}
+            data-testid="button-council-standard"
+          >
+            <Users className="w-4 h-4" />
+            <span className="font-mono">Standard Council: 4 voices</span>
+          </button>
+          <button
+            onClick={() => setCouncilMode("full")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm transition-all ${
+              councilMode === "full"
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : "border-white/10 bg-black/20 text-muted-foreground hover:border-white/20"
+            }`}
+            data-testid="button-council-full"
+          >
+            <Users2 className="w-4 h-4" />
+            <span className="font-mono">Full Council: 6 voices</span>
+          </button>
+        </div>
+        {councilMode === "full" && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            className="text-xs text-muted-foreground/60 flex justify-center gap-6"
+          >
+            <span className="flex items-center gap-1"><span className="text-violet-400">+</span> The Regulator — compliance, permitting, EPA standards</span>
+            <span className="flex items-center gap-1"><span className="text-orange-400">+</span> The Operator — maintenance, field reality, O&M costs</span>
+          </motion.div>
+        )}
 
         {/* Context Configuration */}
         <div className="border border-white/10 rounded-lg bg-black/20 p-4 space-y-3">

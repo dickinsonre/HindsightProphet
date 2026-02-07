@@ -4,13 +4,11 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertProphecySchema } from "@shared/schema";
 
-// Check which AI providers are available
 const hasOpenAI = !!process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
 const hasAnthropic = !!process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY;
 const hasGemini = !!process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
 const hasOpenRouter = !!process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY;
 
-// Initialize clients only if keys are available
 const openaiClient = hasOpenAI ? new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
@@ -35,13 +33,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.post("/api/prophecy", async (req, res) => {
     try {
-      const { idea } = req.body;
+      const { idea, councilMode = "standard" } = req.body;
       
       if (!idea || typeof idea !== "string") {
         return res.status(400).json({ error: "Idea is required and must be a string" });
       }
 
-      // Check if we have at least OpenRouter (which has access to many models)
       if (!hasOpenRouter) {
         return res.status(503).json({ 
           error: "AI integrations not configured. Please approve the AI integration setup." 
@@ -49,15 +46,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("[DEBUG] Starting prophecy generation for idea:", idea.slice(0, 50) + "...");
-      console.log("[DEBUG] Available AI providers:", {
-        hasOpenAI,
-        hasAnthropic,
-        hasGemini,
-        hasOpenRouter
-      });
+      console.log("[DEBUG] Council mode:", councilMode);
 
-      // Define the four AI personas - all use Gemini with different personalities
-      const personas = [
+      const standardPersonas = [
         {
           name: "The Architect",
           color: "cyan",
@@ -80,9 +71,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       ];
 
-      console.log("[DEBUG] Persona models selected: All using Gemini with different personalities");
+      const extendedPersonas = [
+        {
+          name: "The Regulator",
+          color: "violet",
+          systemPrompt: "You are The Regulator, an expert in environmental compliance and permitting. Your role is to evaluate ideas against EPA standards, NPDES permit requirements, consent decrees, and regulatory frameworks. Focus on compliance risks, reporting requirements, and regulatory timelines. Reference specific regulations like the Clean Water Act, MS4 permits, and CSO policies. Be thorough and authoritative."
+        },
+        {
+          name: "The Operator",
+          color: "orange",
+          systemPrompt: "You are The Operator, a field operations and maintenance specialist. Your role is to evaluate ideas from the perspective of daily operations, field crew capabilities, equipment lifecycle costs, and O&M budgets. Focus on practical implementation challenges, training requirements, spare parts availability, and what actually works in the field vs. what looks good on paper. Be practical and grounded in real-world experience."
+        }
+      ];
 
-      // Call all 4 AIs in parallel - all using Gemini via OpenRouter
+      const personas = councilMode === "full" 
+        ? [...standardPersonas, ...extendedPersonas] 
+        : standardPersonas;
+
+      console.log(`[DEBUG] Using ${personas.length} personas`);
+
       const aiPromises = personas.map(async (persona) => {
         console.log(`[DEBUG] Calling ${persona.name} with Gemini via OpenRouter`);
         
@@ -109,14 +116,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
 
-      console.log("[DEBUG] Waiting for all 4 AI responses...");
+      console.log("[DEBUG] Waiting for all AI responses...");
       const aiResponses = await Promise.all(aiPromises);
       console.log("[DEBUG] All AI responses received");
 
-      // Now synthesize with the Prophet using Gemini
       console.log("[DEBUG] Starting Prophet synthesis with Gemini");
 
-      const synthesisPrompt = `You are The Prophet, the synthesis AI. Four AI agents have analyzed an idea:
+      const synthesisPrompt = `You are The Prophet, the synthesis AI. ${personas.length} AI agents have analyzed an idea:
 
 Original Idea: "${idea}"
 
@@ -125,22 +131,22 @@ ${aiResponses.map((r, i) => `${i + 1}. ${r.persona}:\n${r.suggestion}`).join('\n
 Your task:
 
 SECTION 1 - CONSENSUS:
-Synthesize these four perspectives into a comprehensive, multi-paragraph consensus (minimum 4-5 substantial paragraphs). Your synthesis should:
-- Integrate the key insights from all four perspectives
+Synthesize these ${personas.length} perspectives into a comprehensive, multi-paragraph consensus (minimum 4-5 substantial paragraphs). Your synthesis should:
+- Integrate the key insights from all ${personas.length} perspectives
 - Identify points of agreement and tension between viewpoints
 - Highlight critical strengths, risks, and opportunities
 - Provide a holistic assessment that is richer than any single perspective
 - Include specific, actionable guidance for implementation
 
-SECTION 2 - NANO BANANA PROMPT:
+SECTION 2 - IMPLEMENTATION ROADMAP:
 Create a VERY DETAILED comprehensive implementation guide (minimum 15-20 sentences, 4-5 substantial paragraphs) that thoroughly distills the synthesized insights into actionable steps. This should comprehensively include: specific tactical recommendations with detailed rationale, detailed resource considerations and sourcing, realistic timeline guidance with concrete phases, clear success criteria and measurable metrics, key milestones for implementation, potential obstacles and mitigation strategies, and critical dependencies to monitor. Be extremely thorough and substantive - this is a critical deliverable that will guide implementation.
 
 FORMAT YOUR RESPONSE AS FOLLOWS (NO JSON):
 CONSENSUS:
 [Your full multi-paragraph consensus here]
 
-NANO BANANA PROMPT:
-[Your full detailed implementation prompt here]
+IMPLEMENTATION ROADMAP:
+[Your full detailed implementation roadmap here]
 
 Do not include any additional text. Separate the sections clearly with the headers above.`;
 
@@ -149,7 +155,7 @@ Do not include any additional text. Separate the sections clearly with the heade
         const synthesisResponse = await openrouterClient!.chat.completions.create({
           model: "google/gemini-2.5-pro",
           messages: [
-            { role: "system", content: "You are The Prophet, a master synthesizer. Respond with ONLY plain text paragraphs. Use the exact format: CONSENSUS: [paragraphs] NANO BANANA PROMPT: [paragraphs]. No markdown, no JSON, no extra text. Your responses must be thorough, multi-paragraph, extremely detailed, and substantive. Do not truncate or summarize." },
+            { role: "system", content: "You are The Prophet, a master synthesizer. Respond with ONLY plain text paragraphs. Use the exact format: CONSENSUS: [paragraphs] IMPLEMENTATION ROADMAP: [paragraphs]. No markdown, no JSON, no extra text. Your responses must be thorough, multi-paragraph, extremely detailed, and substantive. Do not truncate or summarize." },
             { role: "user", content: synthesisPrompt }
           ],
           temperature: 0.7,
@@ -162,32 +168,29 @@ Do not include any additional text. Separate the sections clearly with the heade
         let consensus = "";
         let nanoPrompt = "";
 
-        // Parse plain text response with CONSENSUS: and NANO BANANA PROMPT: headers
-        const consensusMatch = synthesisContent.match(/CONSENSUS:\s*([\s\S]*?)(?:NANO\s+BANANA\s+PROMPT:|$)/i);
-        const nanoMatch = synthesisContent.match(/NANO\s+BANANA\s+PROMPT:\s*([\s\S]*?)$/i);
+        const consensusMatch = synthesisContent.match(/CONSENSUS:\s*([\s\S]*?)(?:IMPLEMENTATION\s+ROADMAP:|$)/i);
+        const roadmapMatch = synthesisContent.match(/IMPLEMENTATION\s+ROADMAP:\s*([\s\S]*?)$/i);
         
         if (consensusMatch && consensusMatch[1]) {
           consensus = consensusMatch[1].trim();
           console.log("[DEBUG] Extracted consensus, length:", consensus.length, "characters");
         }
         
-        if (nanoMatch && nanoMatch[1]) {
-          nanoPrompt = nanoMatch[1].trim();
-          console.log("[DEBUG] Extracted nano banana prompt, length:", nanoPrompt.length, "characters");
+        if (roadmapMatch && roadmapMatch[1]) {
+          nanoPrompt = roadmapMatch[1].trim();
+          console.log("[DEBUG] Extracted implementation roadmap, length:", nanoPrompt.length, "characters");
         }
         
-        // Fallback if parsing fails
         if (!consensus || consensus.length < 50) {
-          console.log("[DEBUG] Consensus extraction failed or too short, using full response as consensus");
+          console.log("[DEBUG] Consensus extraction failed or too short, using full response");
           consensus = synthesisContent;
         }
         
         if (!nanoPrompt || nanoPrompt.length < 100) {
-          console.log("[DEBUG] Nano banana prompt extraction failed or too short");
+          console.log("[DEBUG] Implementation roadmap extraction failed or too short");
           nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
         }
 
-        // Save to database
         console.log("[DEBUG] Saving prophecy to database...");
         const prophecy = await storage.createProphecy({
           originalIdea: idea,

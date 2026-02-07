@@ -21,7 +21,7 @@ export default function ProphetPage() {
     setViewState("input");
   };
 
-  const handleProphecy = async (idea: string) => {
+  const handleProphecy = async (idea: string, councilMode: "standard" | "full" = "standard") => {
     setOriginalIdea(idea);
     setViewState("processing");
 
@@ -31,7 +31,7 @@ export default function ProphetPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ idea }),
+        body: JSON.stringify({ idea, councilMode }),
       });
 
       if (!response.ok) {
