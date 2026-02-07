@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2 } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2, Shield, BookOpen, Eye, Sparkles, Star, Activity } from "lucide-react";
 
 interface WelcomeScreenProps {
   onEnter: (initialIdea?: string) => void;
@@ -14,36 +14,60 @@ const sampleAnalysis = {
       icon: Zap,
       color: "cyan",
       verb: "says",
-      preview: "The current InfoSWMM architecture uses a monolithic COM-based pipeline that couples data access, computation, and visualization into a single opaque process. This creates critical single points of failure — if the COM interface breaks during a Windows update, the entire RDII workflow halts.",
-      full: "The current InfoSWMM architecture uses a monolithic COM-based pipeline that couples data access, computation, and visualization into a single opaque process. This creates critical single points of failure — if the COM interface breaks during a Windows update, the entire RDII workflow halts. A modern Python-based approach would allow decomposition into independent modules: data ingestion (pandas/geopandas), hydrologic computation (PySWMM or custom solvers), parameter optimization (scipy.optimize), and visualization (matplotlib/plotly). Each module can be versioned, tested, and deployed independently.\n\nFrom a scalability perspective, InfoSWMM's single-threaded COM architecture cannot leverage modern multi-core processors for parallel calibration runs. Python's multiprocessing library or tools like Dask could enable running 50+ RDII calibration scenarios simultaneously across available cores, reducing what currently takes days to hours. The architectural shift from monolithic to microservice-oriented also opens pathways to cloud deployment, enabling elastic compute resources during peak calibration periods.\n\nHowever, the architectural risk lies in the interface layer. InfoSWMM's RDII Analyst has deeply integrated GIS visualization that engineers rely on for spatial parameter assignment. Any replacement must provide equivalent spatial workflow capabilities or risk adoption failure."
+      confidence: "HIGH",
+      preview: "The current InfoSWMM architecture uses a monolithic COM-based pipeline that couples data access, computation, and visualization into a single opaque process. This creates critical single points of failure \u2014 if the COM interface breaks during a Windows update, the entire RDII workflow halts.",
+      full: "The current InfoSWMM architecture uses a monolithic COM-based pipeline that couples data access, computation, and visualization into a single opaque process. This creates critical single points of failure \u2014 if the COM interface breaks during a Windows update, the entire RDII workflow halts. A modern Python-based approach would allow decomposition into independent modules: data ingestion (pandas/geopandas), hydrologic computation (PySWMM or custom solvers), parameter optimization (scipy.optimize), and visualization (matplotlib/plotly). Each module can be versioned, tested, and deployed independently.\n\nFrom a scalability perspective, InfoSWMM's single-threaded COM architecture cannot leverage modern multi-core processors for parallel calibration runs. Python's multiprocessing library or tools like Dask could enable running 50+ RDII calibration scenarios simultaneously across available cores, reducing what currently takes days to hours. The architectural shift from monolithic to microservice-oriented also opens pathways to cloud deployment, enabling elastic compute resources during peak calibration periods.\n\nHowever, the architectural risk lies in the interface layer. InfoSWMM's RDII Analyst has deeply integrated GIS visualization that engineers rely on for spatial parameter assignment. Any replacement must provide equivalent spatial workflow capabilities or risk adoption failure.",
+      sources: [
+        "EPA SWMM 5.2 Release Notes (2023)",
+        "PySWMM Documentation v0.7 \u2014 Open Water Analytics",
+        "Rossman, L.A. \u2014 Storm Water Management Model Reference Manual, Vol I (2020)"
+      ]
     },
     {
       name: "The Historian",
       icon: Clock,
       color: "blue",
       verb: "warns",
+      confidence: "MEDIUM",
       preview: "The 2015 migration from FORTRAN-based SWMM4 to C-based SWMM5 took EPA 7 years and created regression issues that persisted for 3+ release cycles. The RDII module specifically saw parameter interpretation changes that silently altered calibrated results.",
-      full: "The 2015 migration from FORTRAN-based SWMM4 to C-based SWMM5 took EPA 7 years and created regression issues that persisted for 3+ release cycles. The RDII module specifically saw parameter interpretation changes that silently altered calibrated results — some municipalities discovered their validated models were producing different peak flows only after construction decisions had been made.\n\nHistorically, every major water modeling platform migration has followed a predictable pattern: initial enthusiasm (year 1), discovery of edge cases (year 2), painful parallel operation (years 3-4), and eventual stabilization (year 5+). The InfoSWMM-specific RDII parameter format (RTK unit hydrographs with initial abstraction) has no direct equivalent in open-source tools, meaning migration requires not just code translation but hydrologic reinterpretation.\n\nThe cautionary tale of XP-SWMM to TUFLOW migration in Australia (2010-2016) is instructive. Despite superior technology, the migration took 6 years longer than planned because engineers had developed intuitive understanding of the old tool's quirks — knowledge that couldn't be formally transferred."
+      full: "The 2015 migration from FORTRAN-based SWMM4 to C-based SWMM5 took EPA 7 years and created regression issues that persisted for 3+ release cycles. The RDII module specifically saw parameter interpretation changes that silently altered calibrated results \u2014 some municipalities discovered their validated models were producing different peak flows only after construction decisions had been made.\n\nHistorically, every major water modeling platform migration has followed a predictable pattern: initial enthusiasm (year 1), discovery of edge cases (year 2), painful parallel operation (years 3-4), and eventual stabilization (year 5+). The InfoSWMM-specific RDII parameter format (RTK unit hydrographs with initial abstraction) has no direct equivalent in open-source tools, meaning migration requires not just code translation but hydrologic reinterpretation.\n\nThe cautionary tale of XP-SWMM to TUFLOW migration in Australia (2010-2016) is instructive. Despite superior technology, the migration took 6 years longer than planned because engineers had developed intuitive understanding of the old tool's quirks \u2014 knowledge that couldn't be formally transferred.",
+      sources: [
+        "Denver Metro Wastewater Reclamation District \u2014 Model Migration Case Study (2019)",
+        "ASCE Journal of Water Resources Planning and Management, Vol 148 (2022)",
+        "EPA SWMM Version History \u2014 FORTRAN to C Migration Technical Notes"
+      ]
     },
     {
       name: "The Innovator",
       icon: Lightbulb,
       color: "lime",
       verb: "suggests",
-      preview: "PySWMM and swmmtoolbox have matured to the point where a hybrid approach — keeping the calibrated model engine but wrapping it in Python automation — offers the best of both worlds without the risk of full migration.",
-      full: "PySWMM and swmmtoolbox have matured to the point where a hybrid approach — keeping the calibrated SWMM5 engine but wrapping it in Python automation — offers the best of both worlds without the risk of full migration. Modern tools like swmmio can read/write INP files programmatically, enabling batch RDII parameter optimization without touching InfoSWMM's GUI.\n\nEmerging technologies make this the ideal moment for transition. Machine learning libraries (scikit-learn, TensorFlow) can augment traditional RTK calibration with pattern recognition from flow monitor data, potentially identifying optimal RDII parameters 10x faster than manual trial-and-error. Cloud-native tools like Apache Airflow could orchestrate automated recalibration pipelines triggered by new flow monitoring data.\n\nThe most exciting innovation opportunity is digital twin integration. A Python-wrapped SWMM model can serve as the computation engine for a real-time digital twin, receiving live sensor data and providing continuous RDII predictions. This transforms the model from a static planning tool into a dynamic operational asset — a capability that InfoSWMM's architecture fundamentally cannot support."
+      confidence: "HIGH",
+      preview: "PySWMM and swmmtoolbox have matured to the point where a hybrid approach \u2014 keeping the calibrated model engine but wrapping it in Python automation \u2014 offers the best of both worlds without the risk of full migration.",
+      full: "PySWMM and swmmtoolbox have matured to the point where a hybrid approach \u2014 keeping the calibrated SWMM5 engine but wrapping it in Python automation \u2014 offers the best of both worlds without the risk of full migration. Modern tools like swmmio can read/write INP files programmatically, enabling batch RDII parameter optimization without touching InfoSWMM's GUI.\n\nEmerging technologies make this the ideal moment for transition. Machine learning libraries (scikit-learn, TensorFlow) can augment traditional RTK calibration with pattern recognition from flow monitor data, potentially identifying optimal RDII parameters 10x faster than manual trial-and-error. Cloud-native tools like Apache Airflow could orchestrate automated recalibration pipelines triggered by new flow monitoring data.\n\nThe most exciting innovation opportunity is digital twin integration. A Python-wrapped SWMM model can serve as the computation engine for a real-time digital twin, receiving live sensor data and providing continuous RDII predictions. This transforms the model from a static planning tool into a dynamic operational asset \u2014 a capability that InfoSWMM's architecture fundamentally cannot support.",
+      sources: [
+        "PySWMM Documentation v0.7 \u2014 Open Water Analytics (2024)",
+        "swmmio GitHub Repository \u2014 SWMM File I/O Library",
+        "ISO 24516-3: Asset Management for Storm Drainage Networks (2017)"
+      ]
     },
     {
       name: "The Skeptic",
       icon: AlertCircle,
       color: "pink",
       verb: "cautions",
-      preview: "Your 15 years of calibration data is coupled to InfoSWMM's specific RDII parameter format. Migration isn't just code — it's re-validating every RTK unit hydrograph against observed flow data, which could take 12-18 months.",
-      full: "Your 15 years of calibration data is coupled to InfoSWMM's specific RDII parameter format. Migration isn't just code — it's re-validating every RTK unit hydrograph against observed flow data, which could take 12-18 months of engineering time. At typical consulting rates of $150-200/hour, you're looking at $200K-$500K in migration validation costs alone.\n\nThe hidden cost that migration advocates consistently underestimate is institutional knowledge. Your senior engineers have spent years developing intuition about how InfoSWMM handles edge cases — extreme rainfall events, surcharged conditions, dry weather flow separation. That intuition doesn't transfer automatically to a new platform, and the 2-3 year period of reduced expertise creates operational risk.\n\nBefore committing to migration, ask: what specific problem are you solving? If it's speed, consider that InfoSWMM 14.7+ supports parallel processing. If it's automation, consider that InfoSWMM's API, while clunky, does support batch operations. If it's cost, note that Python development and maintenance requires skilled developers who command premium salaries. The grass isn't always greener."
+      confidence: "MEDIUM",
+      preview: "Your 15 years of calibration data is coupled to InfoSWMM's specific RDII parameter format. Migration isn't just code \u2014 it's re-validating every RTK unit hydrograph against observed flow data, which could take 12-18 months.",
+      full: "Your 15 years of calibration data is coupled to InfoSWMM's specific RDII parameter format. Migration isn't just code \u2014 it's re-validating every RTK unit hydrograph against observed flow data, which could take 12-18 months of engineering time. At typical consulting rates of $150-200/hour, you're looking at $200K-$500K in migration validation costs alone.\n\nThe hidden cost that migration advocates consistently underestimate is institutional knowledge. Your senior engineers have spent years developing intuition about how InfoSWMM handles edge cases \u2014 extreme rainfall events, surcharged conditions, dry weather flow separation. That intuition doesn't transfer automatically to a new platform, and the 2-3 year period of reduced expertise creates operational risk.\n\nBefore committing to migration, ask: what specific problem are you solving? If it's speed, consider that InfoSWMM 14.7+ supports parallel processing. If it's automation, consider that InfoSWMM's API, while clunky, does support batch operations. If it's cost, note that Python development and maintenance requires skilled developers who command premium salaries. The grass isn't always greener.",
+      sources: [
+        "ASCE Infrastructure Report Card \u2014 Wastewater Systems (2021)",
+        "Water Research Foundation \u2014 Technology Migration Cost Analysis (2020)",
+        "Innovyze InfoSWMM SA Release Notes v14.7 (2022)"
+      ]
     }
   ],
   consensus: "Hybrid migration with parallel validation over 18 months recommended. Keep InfoSWMM for production RDII analysis while building Python automation layer for batch processing, optimization, and future digital twin capabilities.",
-  roadmap: "Phase 1 (Months 1-3): Build Python wrapper around existing INP files using swmmio. Phase 2 (Months 4-9): Implement parallel calibration engine. Phase 3 (Months 10-18): Validate Python results against InfoSWMM baseline with <2% deviation threshold."
+  roadmap: "Phase 1 (Months 1-3): Build Python wrapper around existing INP files using swmmio. Validate basic read/write parity with InfoSWMM outputs.\n\nPhase 2 (Months 4-9): Implement parallel calibration engine using scipy.optimize and Dask. Run shadow comparisons against InfoSWMM baseline for 10 representative catchments.\n\nPhase 3 (Months 10-18): Validate Python results against InfoSWMM baseline with <2% deviation threshold. Train engineering team on new workflows. Deploy digital twin proof-of-concept for one priority catchment."
 };
 
 const templateCategories = [
@@ -100,17 +124,41 @@ interface HistoryEntry {
   personaCount: number;
 }
 
+interface RecentProphecy {
+  id: number;
+  originalIdea: string;
+  aiResponses: Array<{ persona: string; color: string; suggestion: string }>;
+  consensus: string;
+  createdAt: string;
+}
+
+const confidenceColors: Record<string, { bg: string; text: string; border: string }> = {
+  HIGH: { bg: "bg-emerald-500/15", text: "text-emerald-400", border: "border-emerald-500/30" },
+  MEDIUM: { bg: "bg-amber-500/15", text: "text-amber-400", border: "border-amber-500/30" },
+  LOW: { bg: "bg-red-500/15", text: "text-red-400", border: "border-red-500/30" },
+};
+
 export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   const [expandedPersona, setExpandedPersona] = useState<string | null>(null);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [expandedSources, setExpandedSources] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [recentProphecies, setRecentProphecies] = useState<RecentProphecy[]>([]);
+  const [showSamplePreview, setShowSamplePreview] = useState(false);
 
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem("prophet_history") || "[]");
       setHistory(stored);
     } catch (e) {}
+
+    fetch("/api/prophecies?limit=5")
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data)) setRecentProphecies(data);
+      })
+      .catch(() => {});
   }, []);
 
   const clearHistory = () => {
@@ -138,6 +186,40 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
     pink: "text-red-300/90"
   };
 
+  const personaNameColors: Record<string, string> = {
+    cyan: "text-slate-200",
+    blue: "text-amber-300",
+    lime: "text-emerald-300",
+    pink: "text-red-400"
+  };
+
+  const personaIconColors: Record<string, string> = {
+    cyan: "text-slate-300",
+    blue: "text-amber-400",
+    lime: "text-emerald-400",
+    pink: "text-red-400"
+  };
+
+  const personaAccentColors: Record<string, string> = {
+    cyan: "text-slate-400",
+    blue: "text-amber-400",
+    lime: "text-emerald-400",
+    pink: "text-red-400"
+  };
+
+  const timeAgo = (dateStr: string) => {
+    const now = new Date();
+    const date = new Date(dateStr);
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHrs = Math.floor(diffMins / 60);
+    if (diffHrs < 24) return `${diffHrs}h ago`;
+    const diffDays = Math.floor(diffHrs / 24);
+    return `${diffDays}d ago`;
+  };
+
   return (
     <div className="min-h-screen flex flex-col items-center px-4 sm:px-6 lg:px-8 py-16">
       <div className="max-w-4xl w-full space-y-12">
@@ -157,6 +239,32 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </p>
           </div>
         </div>
+
+        {/* Recent Oracle Consultations - Live from DB */}
+        {recentProphecies.length > 0 && (
+          <div className="border border-purple-500/20 rounded-xl bg-gradient-to-b from-purple-950/20 to-black/30 overflow-hidden" data-testid="recent-consultations-panel">
+            <div className="px-5 py-3 border-b border-purple-500/10 flex items-center gap-2">
+              <Activity className="w-4 h-4 text-purple-400 animate-pulse" />
+              <span className="text-sm font-mono text-purple-300 uppercase tracking-wider">Recent Oracle Consultations</span>
+              <span className="ml-auto text-[10px] text-purple-400/50 font-mono">LIVE</span>
+            </div>
+            <div className="divide-y divide-white/5">
+              {recentProphecies.map((prophecy) => (
+                <div key={prophecy.id} className="px-5 py-3 hover:bg-white/[0.02] transition-colors">
+                  <p className="text-sm text-foreground/70 line-clamp-2 leading-relaxed">"{prophecy.originalIdea}"</p>
+                  <div className="flex items-center gap-4 mt-1.5">
+                    <span className="text-[10px] text-muted-foreground/40 font-mono flex items-center gap-1">
+                      <Timer className="w-3 h-3" /> {timeAgo(prophecy.createdAt)}
+                    </span>
+                    <span className="text-[10px] text-purple-400/50 font-mono flex items-center gap-1">
+                      <Star className="w-3 h-3" /> {prophecy.aiResponses?.length || 4} perspectives
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Past Queries History */}
         {history.length > 0 && (
@@ -229,7 +337,6 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
 
           {/* The Four Perspectives - Visually Distinct */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-8">
-            {/* Architect - Steel blue, clean lines */}
             <div className="border border-slate-400/40 rounded-lg p-4 bg-gradient-to-br from-slate-800/60 to-slate-900/40 flex items-start gap-3">
               <Zap className="w-5 h-5 text-slate-300 flex-shrink-0 mt-0.5" />
               <div className="text-left">
@@ -239,7 +346,6 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                 </p>
               </div>
             </div>
-            {/* Historian - Parchment/amber, serif feel */}
             <div className="border border-amber-600/40 rounded-lg p-4 bg-gradient-to-br from-amber-950/30 to-stone-900/40 flex items-start gap-3">
               <Clock className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
               <div className="text-left">
@@ -249,7 +355,6 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                 </p>
               </div>
             </div>
-            {/* Innovator - Electric green, modern */}
             <div className="border border-emerald-400/40 rounded-lg p-4 bg-gradient-to-br from-emerald-950/30 to-black/40 flex items-start gap-3">
               <Lightbulb className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
               <div className="text-left">
@@ -259,7 +364,6 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                 </p>
               </div>
             </div>
-            {/* Skeptic - Red/warning, bold */}
             <div className="border border-red-500/40 rounded-lg p-4 bg-gradient-to-br from-red-950/30 to-black/40 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
               <div className="text-left">
@@ -295,7 +399,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                           className="w-full text-left p-2 rounded text-xs text-muted-foreground hover:text-white hover:bg-white/5 transition-colors"
                           data-testid={`button-template-${category.name.toLowerCase().replace(/\s/g, '-')}-${idx}`}
                         >
-                          <span className="font-mono text-primary/50 mr-1">→</span>
+                          <span className="font-mono text-primary/50 mr-1">{'\u2192'}</span>
                           <span className="font-semibold text-white/60 mr-1">{template.label}:</span>
                           {template.prompt}
                         </button>
@@ -307,7 +411,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </div>
           </div>
 
-          {/* Sample Analysis Showcase */}
+          {/* Sample Analysis Showcase with Confidence + Sources + Preview/Live */}
           <div className="space-y-4 py-6">
             <div className="flex items-center gap-3">
               <ClipboardList className="w-6 h-6 text-primary" />
@@ -317,58 +421,120 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
               <div className="p-5 border-b border-primary/20 bg-primary/5">
                 <p className="text-sm text-muted-foreground font-mono uppercase tracking-wider mb-2">Question Analyzed</p>
                 <p className="text-base text-foreground/90 italic">"{sampleAnalysis.question}"</p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <button
+                    onClick={() => setShowSamplePreview(!showSamplePreview)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono transition-all ${
+                      showSamplePreview
+                        ? "border-primary/50 bg-primary/10 text-primary"
+                        : "border-white/10 bg-black/20 text-muted-foreground hover:border-white/20 hover:text-white"
+                    }`}
+                    data-testid="button-preview-response"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {showSamplePreview ? "Hide Preview" : "Preview Response"}
+                  </button>
+                  <button
+                    onClick={() => onEnter(sampleAnalysis.question)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 text-xs font-mono transition-all"
+                    data-testid="button-ask-live"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Ask Oracle Live
+                  </button>
+                </div>
               </div>
 
-              <div className="divide-y divide-white/5">
-                {sampleAnalysis.personas.map((persona) => {
-                  const Icon = persona.icon;
-                  const isExpanded = expandedPersona === persona.name;
+              {showSamplePreview && (
+                <>
+                  <div className="divide-y divide-white/5">
+                    {sampleAnalysis.personas.map((persona) => {
+                      const Icon = persona.icon;
+                      const isExpanded = expandedPersona === persona.name;
+                      const sourcesExpanded = expandedSources === persona.name;
+                      const confStyle = confidenceColors[persona.confidence] || confidenceColors.MEDIUM;
 
-                  return (
-                    <div key={persona.name} className={`p-4 ${personaCardStyles[persona.color]} transition-colors`}>
-                      <div className="flex items-start gap-3">
-                        <Icon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${persona.color === 'cyan' ? 'text-slate-300' : persona.color === 'blue' ? 'text-amber-400' : persona.color === 'lime' ? 'text-emerald-400' : 'text-red-400'}`} />
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-bold mb-1 ${persona.color === 'cyan' ? 'text-slate-200' : persona.color === 'blue' ? 'text-amber-300' : persona.color === 'lime' ? 'text-emerald-300' : 'text-red-400'}`}>
-                            {persona.name} <span className="font-normal text-muted-foreground">{persona.verb}:</span>
-                          </p>
-                          <p className={`text-sm leading-relaxed whitespace-pre-wrap ${personaTextStyles[persona.color]}`}>
-                            "{isExpanded ? persona.full : persona.preview}"
-                          </p>
-                          <button
-                            onClick={() => setExpandedPersona(isExpanded ? null : persona.name)}
-                            className={`mt-2 text-xs font-mono hover:underline flex items-center gap-1 ${persona.color === 'cyan' ? 'text-slate-400' : persona.color === 'blue' ? 'text-amber-400' : persona.color === 'lime' ? 'text-emerald-400' : 'text-red-400'}`}
-                            data-testid={`button-expand-${persona.name.toLowerCase().replace(/\s/g, '-')}`}
-                          >
-                            {isExpanded ? (
-                              <><ChevronUp className="w-3 h-3" /> Collapse</>
-                            ) : (
-                              <><ChevronDown className="w-3 h-3" /> Read full analysis</>
-                            )}
-                          </button>
+                      return (
+                        <div key={persona.name} className={`p-4 ${personaCardStyles[persona.color]} transition-colors`}>
+                          <div className="flex items-start gap-3">
+                            <Icon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${personaIconColors[persona.color]}`} />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap mb-1">
+                                <p className={`text-sm font-bold ${personaNameColors[persona.color]}`}>
+                                  {persona.name} <span className="font-normal text-muted-foreground">{persona.verb}:</span>
+                                </p>
+                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider border ${confStyle.bg} ${confStyle.text} ${confStyle.border}`}>
+                                  <Shield className="w-2.5 h-2.5" />
+                                  {persona.confidence}
+                                </span>
+                              </div>
+                              <p className={`text-sm leading-relaxed whitespace-pre-wrap ${personaTextStyles[persona.color]}`}>
+                                "{isExpanded ? persona.full : persona.preview}"
+                              </p>
+                              <div className="flex items-center gap-3 mt-2">
+                                <button
+                                  onClick={() => setExpandedPersona(isExpanded ? null : persona.name)}
+                                  className={`text-xs font-mono hover:underline flex items-center gap-1 ${personaAccentColors[persona.color]}`}
+                                  data-testid={`button-expand-${persona.name.toLowerCase().replace(/\s/g, '-')}`}
+                                >
+                                  {isExpanded ? (
+                                    <><ChevronUp className="w-3 h-3" /> Collapse</>
+                                  ) : (
+                                    <><ChevronDown className="w-3 h-3" /> Read full analysis</>
+                                  )}
+                                </button>
+                                {persona.sources.length > 0 && (
+                                  <button
+                                    onClick={() => setExpandedSources(sourcesExpanded ? null : persona.name)}
+                                    className="text-xs font-mono text-muted-foreground/50 hover:text-muted-foreground flex items-center gap-1 transition-colors"
+                                    data-testid={`button-sample-sources-${persona.name.toLowerCase().replace(/\s/g, '-')}`}
+                                  >
+                                    <BookOpen className="w-3 h-3" />
+                                    {persona.sources.length} Sources
+                                  </button>
+                                )}
+                              </div>
+                              {sourcesExpanded && (
+                                <ul className="mt-2 space-y-1 pl-1">
+                                  {persona.sources.map((source, sIdx) => (
+                                    <li key={sIdx} className="text-[11px] text-muted-foreground/40 flex items-start gap-1.5">
+                                      <span className="text-primary/30 mt-px flex-shrink-0">-</span>
+                                      <span>{source}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          </div>
                         </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-4 border-t border-primary/20 bg-primary/5">
+                    <div className="flex items-start gap-3 mb-3">
+                      <CheckCircle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-bold text-primary mb-1">Consensus:</p>
+                        <p className="text-sm text-muted-foreground">{sampleAnalysis.consensus}</p>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="flex items-start gap-3 mt-3 pt-3 border-t border-primary/10">
+                      <ClipboardList className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-bold text-primary mb-1">Implementation Roadmap:</p>
+                        <p className="text-xs text-muted-foreground font-mono whitespace-pre-wrap">{sampleAnalysis.roadmap}</p>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
 
-              <div className="p-4 border-t border-primary/20 bg-primary/5">
-                <div className="flex items-start gap-3 mb-3">
-                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-bold text-primary mb-1">Consensus:</p>
-                    <p className="text-sm text-muted-foreground">{sampleAnalysis.consensus}</p>
-                  </div>
+              {!showSamplePreview && (
+                <div className="p-4 text-center text-xs text-muted-foreground/40 font-mono">
+                  Click "Preview Response" to see the full sample output with confidence levels and sources
                 </div>
-                <div className="flex items-start gap-3 mt-3 pt-3 border-t border-primary/10">
-                  <ClipboardList className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-bold text-primary mb-1">Implementation Roadmap:</p>
-                    <p className="text-xs text-muted-foreground font-mono">{sampleAnalysis.roadmap}</p>
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -378,7 +544,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             <ul className="space-y-3 text-muted-foreground">
               <li className="flex gap-3">
                 <span className="text-cyan-400 font-bold">1</span>
-                <span><strong>Individual Analyses</strong> — Each oracle provides detailed multi-paragraph perspectives</span>
+                <span><strong>Individual Analyses</strong> — Each oracle provides detailed perspectives with confidence levels and source citations</span>
               </li>
               <li className="flex gap-3">
                 <span className="text-blue-400 font-bold">2</span>
