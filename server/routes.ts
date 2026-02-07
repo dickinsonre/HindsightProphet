@@ -397,6 +397,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  app.get("/api/stats", async (req, res) => {
+    try {
+      const totalQueries = await storage.getProphecyCount();
+      res.json({ totalQueries });
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+      res.json({ totalQueries: 0 });
+    }
+  });
+
   app.get("/api/prophecies", async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;

@@ -1,6 +1,6 @@
 import { users, prophecies, type User, type InsertUser, type Prophecy, type InsertProphecy } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -10,6 +10,7 @@ export interface IStorage {
   createProphecy(prophecy: InsertProphecy): Promise<Prophecy>;
   getProphecy(id: number): Promise<Prophecy | undefined>;
   getRecentProphecies(limit?: number): Promise<Prophecy[]>;
+  getProphecyCount(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -50,6 +51,11 @@ export class DatabaseStorage implements IStorage {
       .from(prophecies)
       .orderBy(desc(prophecies.createdAt))
       .limit(limit);
+  }
+
+  async getProphecyCount(): Promise<number> {
+    const [result] = await db.select({ value: count() }).from(prophecies);
+    return result?.value ?? 0;
   }
 }
 

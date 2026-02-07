@@ -146,6 +146,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   const [showHistory, setShowHistory] = useState(false);
   const [recentProphecies, setRecentProphecies] = useState<RecentProphecy[]>([]);
   const [showSamplePreview, setShowSamplePreview] = useState(false);
+  const [totalQueries, setTotalQueries] = useState<number>(0);
 
   useEffect(() => {
     try {
@@ -157,6 +158,13 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
       .then(r => r.json())
       .then(data => {
         if (Array.isArray(data)) setRecentProphecies(data);
+      })
+      .catch(() => {});
+
+    fetch("/api/stats")
+      .then(r => r.json())
+      .then(data => {
+        if (data?.totalQueries) setTotalQueries(data.totalQueries);
       })
       .catch(() => {});
   }, []);
@@ -498,6 +506,48 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                     <p className="flex items-center gap-2"><span className="text-purple-400/60 font-mono">{'\u2192'}</span> Ask the Oracle about climate impacts</p>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Oracle Performance Stats */}
+          <div className="space-y-5 py-6" data-testid="performance-section">
+            <div className="flex items-center gap-3">
+              <Activity className="w-6 h-6 text-cyan-400" />
+              <h2 className="text-2xl font-semibold">Oracle Performance</h2>
+            </div>
+            <div className="border border-cyan-500/20 rounded-xl bg-gradient-to-b from-cyan-950/15 to-black/30 overflow-hidden">
+              <div className="grid grid-cols-2 sm:grid-cols-3 divide-x divide-cyan-500/10">
+                <div className="px-5 py-5 text-center">
+                  <p className="text-2xl font-bold font-mono text-cyan-300" data-testid="stat-response-time">~11s</p>
+                  <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider mt-1">Avg Response Time</p>
+                </div>
+                <div className="px-5 py-5 text-center">
+                  <p className="text-2xl font-bold font-mono text-purple-300" data-testid="stat-perspectives">4-6</p>
+                  <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider mt-1">Perspectives / Query</p>
+                </div>
+                <div className="px-5 py-5 text-center">
+                  <p className="text-2xl font-bold font-mono text-amber-300" data-testid="stat-word-count">~2,400</p>
+                  <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider mt-1">Words per Analysis</p>
+                </div>
+                <div className="px-5 py-5 text-center border-t border-cyan-500/10">
+                  <p className="text-2xl font-bold font-mono text-emerald-300" data-testid="stat-roadmap-steps">6-8</p>
+                  <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider mt-1">Steps per Roadmap</p>
+                </div>
+                <div className="px-5 py-5 text-center border-t border-cyan-500/10">
+                  <p className="text-2xl font-bold font-mono text-white" data-testid="stat-total-queries">{totalQueries.toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider mt-1">Queries Processed</p>
+                  <p className="text-[8px] text-cyan-400/30 font-mono mt-0.5">LIVE</p>
+                </div>
+                <div className="px-5 py-5 text-center border-t border-cyan-500/10">
+                  <p className="text-lg font-bold font-mono text-pink-300 leading-tight" data-testid="stat-domains">6</p>
+                  <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider mt-1">Domains Covered</p>
+                </div>
+              </div>
+              <div className="border-t border-cyan-500/10 px-5 py-3 bg-cyan-950/10">
+                <p className="text-[10px] text-muted-foreground/40 font-mono text-center tracking-wide">
+                  SWMM &middot; InfoSWMM &middot; InfoSewer &middot; ICM &middot; Climate Modeling &middot; Infrastructure Aging
+                </p>
               </div>
             </div>
           </div>
