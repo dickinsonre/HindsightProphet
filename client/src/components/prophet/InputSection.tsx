@@ -1,18 +1,93 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ChevronDown, Users, Users2 } from "lucide-react";
+import { Sparkles, ChevronDown, Users, Users2, ClipboardPaste, FileText, X, Check } from "lucide-react";
 
 interface InputSectionProps {
   onSubmit: (idea: string, councilMode: "standard" | "full") => void;
   initialIdea?: string;
 }
 
+interface ModelStats {
+  nodes: string;
+  links: string;
+  subcatchments: string;
+  rainGages: string;
+  outfalls: string;
+  storage: string;
+  pumps: string;
+  lastCalibrated: string;
+  software: string;
+  rawPaste: string;
+}
+
+const emptyModelStats: ModelStats = {
+  nodes: "",
+  links: "",
+  subcatchments: "",
+  rainGages: "",
+  outfalls: "",
+  storage: "",
+  pumps: "",
+  lastCalibrated: "",
+  software: "",
+  rawPaste: "",
+};
+
+function parseModelPaste(text: string): Partial<ModelStats> {
+  const parsed: Partial<ModelStats> = { rawPaste: text };
+  const lower = text.toLowerCase();
+
+  const patterns: [keyof ModelStats, RegExp[]][] = [
+    ["nodes", [/nodes?\s*[:=]\s*(\d[\d,]*)/i]],
+    ["links", [/links?\s*[:=]\s*(\d[\d,]*)/i, /conduits?\s*[:=]\s*(\d[\d,]*)/i, /pipes?\s*[:=]\s*(\d[\d,]*)/i]],
+    ["subcatchments", [/subcatchments?\s*[:=]\s*(\d[\d,]*)/i, /sub-?catchments?\s*[:=]\s*(\d[\d,]*)/i]],
+    ["rainGages", [/rain\s*gages?\s*[:=]\s*(\d[\d,]*)/i, /rain\s*gauges?\s*[:=]\s*(\d[\d,]*)/i, /gages?\s*[:=]\s*(\d[\d,]*)/i]],
+    ["outfalls", [/outfalls?\s*[:=]\s*(\d[\d,]*)/i]],
+    ["storage", [/storage\s*(units?)?\s*[:=]\s*(\d[\d,]*)/i, /storage\s*[:=]\s*(\d[\d,]*)/i]],
+    ["pumps", [/pumps?\s*[:=]\s*(\d[\d,]*)/i]],
+    ["lastCalibrated", [/(?:last\s*)?calibrat(?:ed|ion)\s*[:=]\s*(\d{4})/i, /calibrat(?:ed|ion)\s*(?:year|date)?\s*[:=]\s*(\d{4})/i]],
+    ["software", [/software\s*[:=]\s*(.+)/i, /platform\s*[:=]\s*(.+)/i, /engine\s*[:=]\s*(.+)/i]],
+  ];
+
+  for (const [key, regexes] of patterns) {
+    for (const regex of regexes) {
+      const match = text.match(regex);
+      if (match) {
+        const val = match[match.length - 1]?.trim();
+        if (val) {
+          parsed[key] = val;
+          break;
+        }
+      }
+    }
+  }
+
+  return parsed;
+}
+
+function formatModelContext(stats: ModelStats): string {
+  const parts: string[] = [];
+  if (stats.software) parts.push(`Software: ${stats.software}`);
+  if (stats.nodes) parts.push(`Nodes: ${stats.nodes}`);
+  if (stats.links) parts.push(`Links: ${stats.links}`);
+  if (stats.subcatchments) parts.push(`Subcatchments: ${stats.subcatchments}`);
+  if (stats.rainGages) parts.push(`Rain Gages: ${stats.rainGages}`);
+  if (stats.outfalls) parts.push(`Outfalls: ${stats.outfalls}`);
+  if (stats.storage) parts.push(`Storage Units: ${stats.storage}`);
+  if (stats.pumps) parts.push(`Pumps: ${stats.pumps}`);
+  if (stats.lastCalibrated) parts.push(`Last Calibrated: ${stats.lastCalibrated}`);
+  return parts.join(", ");
+}
+
 export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) {
   const [idea, setIdea] = useState(initialIdea);
   const [councilMode, setCouncilMode] = useState<"standard" | "full">("standard");
   const [showContext, setShowContext] = useState(false);
+  const [showModelMode, setShowModelMode] = useState(false);
+  const [modelStats, setModelStats] = useState<ModelStats>(emptyModelStats);
+  const [pasteMode, setPasteMode] = useState(false);
   const [context, setContext] = useState({
     industry: "stormwater",
     techStack: "",
@@ -32,15 +107,46 @@ export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) 
     ]
   };
 
+  const hasModelData = Object.entries(modelStats).some(([key, val]) => key !== "rawPaste" && val);
+
   const handleSubmit = () => {
     if (idea) {
       let fullPrompt = idea;
+
+      if (hasModelData) {
+        const modelContext = formatModelContext(modelStats);
+        fullPrompt += `\n\n[MODEL CONTEXT: ${modelContext}]`;
+      }
+
       if (showContext && (context.industry || context.techStack || context.depth)) {
         fullPrompt += `\n\n[Context: Industry: ${context.industry}, Tech Stack: ${context.techStack || 'general'}, Analysis Depth: ${context.depth}]`;
       }
       onSubmit(fullPrompt, councilMode);
     }
   };
+
+  const handlePaste = (text: string) => {
+    const parsed = parseModelPaste(text);
+    setModelStats(prev => ({ ...prev, ...parsed }));
+    setPasteMode(false);
+  };
+
+  const clearModelData = () => {
+    setModelStats(emptyModelStats);
+    setPasteMode(false);
+  };
+
+  const statFields: { key: keyof ModelStats; label: string; placeholder: string; type: "number" | "text" }[] = [
+    { key: "nodes", label: "Nodes", placeholder: "e.g. 847", type: "number" },
+    { key: "links", label: "Links", placeholder: "e.g. 912", type: "number" },
+    { key: "subcatchments", label: "Subcatchments", placeholder: "e.g. 234", type: "number" },
+    { key: "rainGages", label: "Rain Gages", placeholder: "e.g. 3", type: "number" },
+    { key: "outfalls", label: "Outfalls", placeholder: "e.g. 2", type: "number" },
+    { key: "storage", label: "Storage Units", placeholder: "e.g. 5", type: "number" },
+    { key: "pumps", label: "Pumps", placeholder: "e.g. 8", type: "number" },
+    { key: "lastCalibrated", label: "Last Calibrated", placeholder: "e.g. 2019", type: "text" },
+    { key: "software", label: "Software", placeholder: "e.g. InfoSWMM 14.7", type: "text" },
+  ];
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[80vh] max-w-4xl mx-auto px-6 space-y-8 text-center">
@@ -73,6 +179,126 @@ export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) 
             onChange={(e) => setIdea(e.target.value)}
             data-testid="input-idea"
           />
+        </div>
+
+        {/* Model-Aware Mode */}
+        <div className="border border-purple-500/20 rounded-xl bg-gradient-to-b from-purple-950/15 to-black/30 overflow-hidden" data-testid="model-aware-section">
+          <button
+            onClick={() => setShowModelMode(!showModelMode)}
+            className="w-full flex items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-purple-500/5"
+            data-testid="button-toggle-model-mode"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-purple-900/40 border border-purple-500/30 flex items-center justify-center">
+                <FileText className="w-4 h-4 text-purple-400" />
+              </div>
+              <span className="font-mono text-purple-300 uppercase tracking-wider text-xs">Model-Aware Mode</span>
+              {hasModelData && (
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-mono text-emerald-400">
+                  <Check className="w-2.5 h-2.5" /> Active
+                </span>
+              )}
+            </div>
+            <ChevronDown className={`w-4 h-4 text-purple-400/50 transition-transform ${showModelMode ? 'rotate-180' : ''}`} />
+          </button>
+
+          <AnimatePresence>
+            {showModelMode && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="overflow-hidden"
+              >
+                <div className="px-5 pb-5 pt-2 border-t border-purple-500/10 space-y-4">
+                  <p className="text-xs text-muted-foreground/60 text-left">
+                    Add your model details so the Oracle gives advice calibrated to <span className="text-purple-300">your</span> infrastructure. Paste a summary or fill in manually.
+                  </p>
+
+                  {/* Paste Area */}
+                  {!pasteMode ? (
+                    <button
+                      onClick={() => setPasteMode(true)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-dashed border-purple-500/20 bg-purple-950/10 text-xs font-mono text-purple-300/60 hover:text-purple-300 hover:border-purple-500/40 hover:bg-purple-950/20 transition-all"
+                      data-testid="button-paste-model"
+                    >
+                      <ClipboardPaste className="w-4 h-4" />
+                      Paste .inp header or model summary to auto-detect
+                    </button>
+                  ) : (
+                    <div className="space-y-2">
+                      <Textarea
+                        placeholder={"Paste your model summary here, e.g.:\nNodes: 847\nLinks: 912\nSubcatchments: 234\nRain gages: 3\nOutfalls: 2\nStorage: 5\nPumps: 8\nLast calibrated: 2019\nSoftware: InfoSWMM 14.7"}
+                        className="w-full min-h-[120px] bg-black/40 border-purple-500/20 text-xs p-3 focus:border-purple-500/40 focus:ring-purple-500/20 resize-none font-mono text-purple-200/80"
+                        autoFocus
+                        onPaste={(e) => {
+                          setTimeout(() => {
+                            const target = e.target as HTMLTextAreaElement;
+                            handlePaste(target.value);
+                          }, 0);
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value.trim()) {
+                            handlePaste(e.target.value);
+                          }
+                        }}
+                        data-testid="input-model-paste"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => setPasteMode(false)}
+                          className="text-[10px] text-muted-foreground/40 hover:text-muted-foreground px-2 py-1"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Manual Fields Grid */}
+                  <div className="grid grid-cols-3 sm:grid-cols-3 gap-2 text-left">
+                    {statFields.map((field) => (
+                      <div key={field.key} className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground/40 font-mono uppercase tracking-wider">{field.label}</label>
+                        <input
+                          type="text"
+                          placeholder={field.placeholder}
+                          value={modelStats[field.key]}
+                          onChange={(e) => setModelStats(prev => ({ ...prev, [field.key]: e.target.value }))}
+                          className="w-full bg-black/30 border border-white/8 rounded-md px-2.5 py-1.5 text-xs text-white/80 font-mono focus:border-purple-500/40 focus:outline-none focus:ring-1 focus:ring-purple-500/20 placeholder:text-white/15 transition-colors"
+                          data-testid={`input-model-${field.key}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Model Summary Bar */}
+                  {hasModelData && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-purple-500/8 border border-purple-500/15"
+                    >
+                      <div className="flex items-center gap-2 text-xs font-mono text-purple-300/70 flex-1 min-w-0">
+                        <span className="text-purple-400 text-base flex-shrink-0">{'\uD83D\uDD2E'}</span>
+                        <span className="truncate">
+                          {formatModelContext(modelStats)}
+                        </span>
+                      </div>
+                      <button
+                        onClick={clearModelData}
+                        className="text-muted-foreground/30 hover:text-red-400 transition-colors ml-2 flex-shrink-0"
+                        data-testid="button-clear-model"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </motion.div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Council Mode Toggle */}
@@ -177,8 +403,18 @@ export function InputSection({ onSubmit, initialIdea = "" }: InputSectionProps) 
           data-testid="button-submit"
         >
           <Sparkles className="w-6 h-6 mr-3 animate-pulse" />
-          Consult the Oracle
+          {hasModelData ? "Get Model-Specific Advice" : "Consult the Oracle"}
         </Button>
+
+        {hasModelData && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-[11px] text-purple-300/40 font-mono"
+          >
+            The Oracle now knows YOUR system and will give advice calibrated to your infrastructure.
+          </motion.p>
+        )}
       </motion.div>
     </div>
   );

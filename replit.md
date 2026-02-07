@@ -10,6 +10,10 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **Model-Aware Mode** (Feb 2026): Users can paste .inp file headers or model summaries into a structured input panel. Auto-parses nodes, links, subcatchments, rain gages, outfalls, storage, pumps, calibration date, and software. Model context is appended to the Oracle query for infrastructure-specific advice. Button text changes to "Get Model-Specific Advice" when active.
+- **Atmospheric UI Overhaul** (Feb 2026): Added animated constellation/network canvas background, floating crystal ball animation, typewriter tagline ("Hindsight is 20/20."), breathing persona icon animations, glowing CTA button, and detailed proof-point persona cards with analysis areas, perspective questions, and sample insights.
+- **Oracle Performance Panel** (Feb 2026): Live stats dashboard showing response time, perspectives per query, word count, roadmap steps, live query count from DB (`/api/stats`), and domains covered.
+- **Works With Your Toolkit** (Feb 2026): Section showing how the Oracle integrates with Model Explorer, Topo Network Wizard, SWMM5 Web Engine, and SingingPoreRain as connective tissue across the portfolio.
 - **Embeddable Oracle API** (Feb 2026): Added `POST /api/oracle/ask` endpoint for cross-app integration, accepting question + app context. Also `GET /api/oracle/health` for status checks.
 - **Confidence Levels & Citations** (Feb 2026): Each persona now returns a confidence level (HIGH/MEDIUM/LOW) and 3-5 source citations. Parsed from AI responses and displayed in the UI with expandable source lists.
 - **History UI** (Feb 2026): Past queries stored in localStorage are now visible via a collapsible "Past Queries" panel on the welcome screen, with individual remove and clear-all actions.
