@@ -1,0 +1,42 @@
+This is the SINGLE most impactful change.
+
+Below "Try an Example," add:
+
+  ┌──────────────────────────────────────────────────┐
+  │  📋 SAMPLE ANALYSIS                              │
+  │  "Should we migrate from InfoSWMM RDII Analyst   │
+  │   to a modern Python-based approach?"             │
+  │                                                   │
+  │  🏛️ THE ARCHITECT says:                           │
+  │  "The current InfoSWMM architecture uses a        │
+  │  monolithic COM-based pipeline that couples        │
+  │  data access, computation, and visualization..."   │
+  │  [Read full analysis →]                           │
+  │                                                   │
+  │  📜 THE HISTORIAN warns:                           │
+  │  "The 2015 migration from FORTRAN-based SWMM4     │
+  │  to C-based SWMM5 took EPA 7 years and created    │
+  │  regression issues that persisted for..."          │
+  │  [Read full analysis →]                           │
+  │                                                   │
+  │  💡 THE INNOVATOR suggests:                        │
+  │  "PySWMM and swmmtoolbox have matured to the      │
+  │  point where a hybrid approach — keeping the       │
+  │  calibrated model but wrapping it in Python..."    │
+  │  [Read full analysis →]                           │
+  │                                                   │
+  │  🤨 THE SKEPTIC cautions:                          │
+  │  "Your 15 years of calibration data is coupled     │
+  │  to InfoSWMM's specific RDII parameter format.     │
+  │  Migration isn't just code — it's re-validating    │
+  │  every RTK unit hydrograph against..."             │
+  │  [Read full analysis →]                           │
+  │                                                   │
+  │  ✅ CONSENSUS: Hybrid migration with parallel      │
+  │  validation over 18 months recommended.            │
+  │                                                   │
+  │  📋 NANO BANANA PROMPT: [View Implementation →]    │
+  └──────────────────────────────────────────────────┘
+
+This ONE addition transforms the page from 
+"trust me" to "look what I can do."

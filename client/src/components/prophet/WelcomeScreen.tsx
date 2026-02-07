@@ -1,11 +1,54 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList } from "lucide-react";
 
 interface WelcomeScreenProps {
   onEnter: (initialIdea?: string) => void;
 }
 
+const sampleAnalysis = {
+  question: "Should we migrate from InfoSWMM RDII Analyst to a modern Python-based approach?",
+  personas: [
+    {
+      name: "The Architect",
+      icon: Zap,
+      color: "cyan",
+      verb: "says",
+      preview: "The current InfoSWMM architecture uses a monolithic COM-based pipeline that couples data access, computation, and visualization into a single opaque process. This creates critical single points of failure — if the COM interface breaks during a Windows update, the entire RDII workflow halts.",
+      full: "The current InfoSWMM architecture uses a monolithic COM-based pipeline that couples data access, computation, and visualization into a single opaque process. This creates critical single points of failure — if the COM interface breaks during a Windows update, the entire RDII workflow halts. A modern Python-based approach would allow decomposition into independent modules: data ingestion (pandas/geopandas), hydrologic computation (PySWMM or custom solvers), parameter optimization (scipy.optimize), and visualization (matplotlib/plotly). Each module can be versioned, tested, and deployed independently.\n\nFrom a scalability perspective, InfoSWMM's single-threaded COM architecture cannot leverage modern multi-core processors for parallel calibration runs. Python's multiprocessing library or tools like Dask could enable running 50+ RDII calibration scenarios simultaneously across available cores, reducing what currently takes days to hours. The architectural shift from monolithic to microservice-oriented also opens pathways to cloud deployment, enabling elastic compute resources during peak calibration periods.\n\nHowever, the architectural risk lies in the interface layer. InfoSWMM's RDII Analyst has deeply integrated GIS visualization that engineers rely on for spatial parameter assignment. Any replacement must provide equivalent spatial workflow capabilities or risk adoption failure."
+    },
+    {
+      name: "The Historian",
+      icon: Clock,
+      color: "blue",
+      verb: "warns",
+      preview: "The 2015 migration from FORTRAN-based SWMM4 to C-based SWMM5 took EPA 7 years and created regression issues that persisted for 3+ release cycles. The RDII module specifically saw parameter interpretation changes that silently altered calibrated results.",
+      full: "The 2015 migration from FORTRAN-based SWMM4 to C-based SWMM5 took EPA 7 years and created regression issues that persisted for 3+ release cycles. The RDII module specifically saw parameter interpretation changes that silently altered calibrated results — some municipalities discovered their validated models were producing different peak flows only after construction decisions had been made.\n\nHistorically, every major water modeling platform migration has followed a predictable pattern: initial enthusiasm (year 1), discovery of edge cases (year 2), painful parallel operation (years 3-4), and eventual stabilization (year 5+). The InfoSWMM-specific RDII parameter format (RTK unit hydrographs with initial abstraction) has no direct equivalent in open-source tools, meaning migration requires not just code translation but hydrologic reinterpretation.\n\nThe cautionary tale of XP-SWMM to TUFLOW migration in Australia (2010-2016) is instructive. Despite superior technology, the migration took 6 years longer than planned because engineers had developed intuitive understanding of the old tool's quirks — knowledge that couldn't be formally transferred."
+    },
+    {
+      name: "The Innovator",
+      icon: Lightbulb,
+      color: "lime",
+      verb: "suggests",
+      preview: "PySWMM and swmmtoolbox have matured to the point where a hybrid approach — keeping the calibrated model engine but wrapping it in Python automation — offers the best of both worlds without the risk of full migration.",
+      full: "PySWMM and swmmtoolbox have matured to the point where a hybrid approach — keeping the calibrated SWMM5 engine but wrapping it in Python automation — offers the best of both worlds without the risk of full migration. Modern tools like swmmio can read/write INP files programmatically, enabling batch RDII parameter optimization without touching InfoSWMM's GUI.\n\nEmerging technologies make this the ideal moment for transition. Machine learning libraries (scikit-learn, TensorFlow) can augment traditional RTK calibration with pattern recognition from flow monitor data, potentially identifying optimal RDII parameters 10x faster than manual trial-and-error. Cloud-native tools like Apache Airflow could orchestrate automated recalibration pipelines triggered by new flow monitoring data.\n\nThe most exciting innovation opportunity is digital twin integration. A Python-wrapped SWMM model can serve as the computation engine for a real-time digital twin, receiving live sensor data and providing continuous RDII predictions. This transforms the model from a static planning tool into a dynamic operational asset — a capability that InfoSWMM's architecture fundamentally cannot support."
+    },
+    {
+      name: "The Skeptic",
+      icon: AlertCircle,
+      color: "pink",
+      verb: "cautions",
+      preview: "Your 15 years of calibration data is coupled to InfoSWMM's specific RDII parameter format. Migration isn't just code — it's re-validating every RTK unit hydrograph against observed flow data, which could take 12-18 months.",
+      full: "Your 15 years of calibration data is coupled to InfoSWMM's specific RDII parameter format. Migration isn't just code — it's re-validating every RTK unit hydrograph against observed flow data, which could take 12-18 months of engineering time. At typical consulting rates of $150-200/hour, you're looking at $200K-$500K in migration validation costs alone.\n\nThe hidden cost that migration advocates consistently underestimate is institutional knowledge. Your senior engineers have spent years developing intuition about how InfoSWMM handles edge cases — extreme rainfall events, surcharged conditions, dry weather flow separation. That intuition doesn't transfer automatically to a new platform, and the 2-3 year period of reduced expertise creates operational risk.\n\nBefore committing to migration, ask: what specific problem are you solving? If it's speed, consider that InfoSWMM 14.7+ supports parallel processing. If it's automation, consider that InfoSWMM's API, while clunky, does support batch operations. If it's cost, note that Python development and maintenance requires skilled developers who command premium salaries. The grass isn't always greener."
+    }
+  ],
+  consensus: "Hybrid migration with parallel validation over 18 months recommended. Keep InfoSWMM for production RDII analysis while building Python automation layer for batch processing, optimization, and future digital twin capabilities.",
+  nanoPrompt: "Phase 1 (Months 1-3): Build Python wrapper around existing INP files using swmmio. Phase 2 (Months 4-9): Implement parallel calibration engine. Phase 3 (Months 10-18): Validate Python results against InfoSWMM baseline with <2% deviation threshold."
+};
+
 export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
+  const [expandedPersona, setExpandedPersona] = useState<string | null>(null);
+
   const examplePrompts = [
     "Should we migrate from InfoSWMM RDII Analyst to a modern Python-based approach?",
     "What are the risks of replacing legacy Ruby scripts with modern automation?",
@@ -98,6 +141,89 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                   <span className="font-mono text-primary/60 mr-2">→</span>{prompt}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Sample Analysis Showcase */}
+          <div className="space-y-4 py-6">
+            <div className="flex items-center gap-3">
+              <ClipboardList className="w-6 h-6 text-primary" />
+              <h2 className="text-2xl font-semibold">Sample Analysis</h2>
+            </div>
+            <div className="border border-primary/30 rounded-xl bg-gradient-to-b from-primary/5 to-black/40 overflow-hidden">
+              <div className="p-5 border-b border-primary/20 bg-primary/5">
+                <p className="text-sm text-muted-foreground font-mono uppercase tracking-wider mb-2">Question Analyzed</p>
+                <p className="text-base text-foreground/90 italic">"{sampleAnalysis.question}"</p>
+              </div>
+
+              <div className="divide-y divide-white/5">
+                {sampleAnalysis.personas.map((persona) => {
+                  const Icon = persona.icon;
+                  const isExpanded = expandedPersona === persona.name;
+                  const colorMap: Record<string, string> = {
+                    cyan: "text-cyan-400",
+                    blue: "text-blue-400",
+                    lime: "text-lime-400",
+                    pink: "text-pink-400"
+                  };
+                  const bgMap: Record<string, string> = {
+                    cyan: "bg-cyan-400/5",
+                    blue: "bg-blue-400/5",
+                    lime: "bg-lime-400/5",
+                    pink: "bg-pink-400/5"
+                  };
+                  const borderMap: Record<string, string> = {
+                    cyan: "border-cyan-400/20",
+                    blue: "border-blue-400/20",
+                    lime: "border-lime-400/20",
+                    pink: "border-pink-400/20"
+                  };
+
+                  return (
+                    <div key={persona.name} className={`p-4 ${bgMap[persona.color]} transition-colors`}>
+                      <div className="flex items-start gap-3">
+                        <Icon className={`w-5 h-5 ${colorMap[persona.color]} flex-shrink-0 mt-0.5`} />
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm font-bold ${colorMap[persona.color]} mb-1`}>
+                            {persona.name} <span className="font-normal text-muted-foreground">{persona.verb}:</span>
+                          </p>
+                          <p className="text-sm text-muted-foreground leading-relaxed">
+                            "{isExpanded ? persona.full : persona.preview}"
+                          </p>
+                          <button
+                            onClick={() => setExpandedPersona(isExpanded ? null : persona.name)}
+                            className={`mt-2 text-xs font-mono ${colorMap[persona.color]} hover:underline flex items-center gap-1`}
+                            data-testid={`button-expand-${persona.name.toLowerCase().replace(/\s/g, '-')}`}
+                          >
+                            {isExpanded ? (
+                              <><ChevronUp className="w-3 h-3" /> Collapse</>
+                            ) : (
+                              <><ChevronDown className="w-3 h-3" /> Read full analysis</>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="p-4 border-t border-primary/20 bg-primary/5">
+                <div className="flex items-start gap-3 mb-3">
+                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-bold text-primary mb-1">Consensus:</p>
+                    <p className="text-sm text-muted-foreground">{sampleAnalysis.consensus}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 mt-3 pt-3 border-t border-primary/10">
+                  <ClipboardList className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-bold text-primary mb-1">Nano Banana Prompt:</p>
+                    <p className="text-xs text-muted-foreground font-mono">{sampleAnalysis.nanoPrompt}</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
