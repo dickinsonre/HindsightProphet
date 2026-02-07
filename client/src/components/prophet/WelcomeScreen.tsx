@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2, Shield, BookOpen, Eye, Sparkles, Star, Activity } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2, Shield, BookOpen, Eye, Sparkles, Star, Activity, Link, FolderOpen, Globe, CloudRain } from "lucide-react";
 
 interface WelcomeScreenProps {
   onEnter: (initialIdea?: string) => void;
@@ -433,6 +433,70 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
                   <p className="text-[11px] text-red-300/40 leading-relaxed">
                     "Your 15 years of calibration data is coupled to a proprietary parameter format. Re-validating every RTK unit hydrograph against observed flow data could take 12-18 months at $150-200/hour \u2014 that's $200K-$500K in validation costs alone..."
                   </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Works With Your Toolkit */}
+          <div className="space-y-5 py-6" data-testid="toolkit-section">
+            <div className="flex items-center gap-3">
+              <Link className="w-6 h-6 text-purple-400" />
+              <h2 className="text-2xl font-semibold">Works With Your Toolkit</h2>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              The Oracle is the strategic brain that connects every tool in your portfolio to every decision.
+            </p>
+            <div className="border border-purple-500/20 rounded-xl bg-gradient-to-b from-purple-950/15 to-black/30 divide-y divide-purple-500/10 overflow-hidden">
+              <div className="px-5 py-4 flex items-start gap-4 hover:bg-purple-500/[0.03] transition-colors">
+                <div className="w-9 h-9 rounded-lg bg-blue-900/40 border border-blue-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <FolderOpen className="w-5 h-5 text-blue-400" />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-blue-300">Have a legacy model?</p>
+                  <div className="space-y-1 text-xs text-muted-foreground/70">
+                    <p className="flex items-center gap-2"><span className="text-blue-400/60 font-mono">{'\u2192'}</span> Read it first with <span className="text-blue-300 font-semibold">Model Explorer</span></p>
+                    <p className="flex items-center gap-2"><span className="text-purple-400/60 font-mono">{'\u2192'}</span> Then ask the Oracle about migration strategy</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-4 flex items-start gap-4 hover:bg-purple-500/[0.03] transition-colors">
+                <div className="w-9 h-9 rounded-lg bg-emerald-900/40 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Globe className="w-5 h-5 text-emerald-400" />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-emerald-300">Need a new network design?</p>
+                  <div className="space-y-1 text-xs text-muted-foreground/70">
+                    <p className="flex items-center gap-2"><span className="text-emerald-400/60 font-mono">{'\u2192'}</span> Generate with <span className="text-emerald-300 font-semibold">Topo Network Wizard</span></p>
+                    <p className="flex items-center gap-2"><span className="text-purple-400/60 font-mono">{'\u2192'}</span> Ask the Oracle which topology fits best</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-4 flex items-start gap-4 hover:bg-purple-500/[0.03] transition-colors">
+                <div className="w-9 h-9 rounded-lg bg-amber-900/40 border border-amber-600/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Zap className="w-5 h-5 text-amber-400" />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-amber-300">Ready to simulate?</p>
+                  <div className="space-y-1 text-xs text-muted-foreground/70">
+                    <p className="flex items-center gap-2"><span className="text-amber-400/60 font-mono">{'\u2192'}</span> Run in <span className="text-amber-300 font-semibold">SWMM5 Web Engine</span></p>
+                    <p className="flex items-center gap-2"><span className="text-purple-400/60 font-mono">{'\u2192'}</span> Ask the Oracle to interpret results</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-4 flex items-start gap-4 hover:bg-purple-500/[0.03] transition-colors">
+                <div className="w-9 h-9 rounded-lg bg-cyan-900/40 border border-cyan-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <CloudRain className="w-5 h-5 text-cyan-400" />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-cyan-300">Want to understand the water cycle?</p>
+                  <div className="space-y-1 text-xs text-muted-foreground/70">
+                    <p className="flex items-center gap-2"><span className="text-cyan-400/60 font-mono">{'\u2192'}</span> Explore with <span className="text-cyan-300 font-semibold">SingingPoreRain</span></p>
+                    <p className="flex items-center gap-2"><span className="text-purple-400/60 font-mono">{'\u2192'}</span> Ask the Oracle about climate impacts</p>
+                  </div>
                 </div>
               </div>
             </div>
