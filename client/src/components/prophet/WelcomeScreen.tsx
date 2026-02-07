@@ -335,42 +335,105 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </p>
           </div>
 
-          {/* The Four Perspectives - Visually Distinct */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-8">
-            <div className="border border-slate-400/40 rounded-lg p-4 bg-gradient-to-br from-slate-800/60 to-slate-900/40 flex items-start gap-3">
-              <Zap className="w-5 h-5 text-slate-300 flex-shrink-0 mt-0.5" />
-              <div className="text-left">
-                <h3 className="text-slate-200 font-bold mb-1 tracking-wide font-mono text-sm uppercase">The Architect</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Technical scalability, modularity & structural integrity
+          {/* The Four Perspectives - Full Proof Point Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 py-8">
+            {/* The Architect */}
+            <div className="border border-slate-400/30 rounded-xl bg-gradient-to-br from-slate-800/60 to-slate-900/40 overflow-hidden" data-testid="card-persona-architect">
+              <div className="px-5 pt-5 pb-3 border-b border-slate-400/10">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-lg bg-slate-700/50 border border-slate-500/30 flex items-center justify-center">
+                    <Zap className="w-5 h-5 text-slate-300" />
+                  </div>
+                  <h3 className="text-slate-200 font-bold tracking-wide font-mono text-base uppercase">The Architect</h3>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed font-mono">
+                  Analyzes: System architecture, API boundaries, database schemas, scalability bottlenecks, module decomposition
                 </p>
               </div>
-            </div>
-            <div className="border border-amber-600/40 rounded-lg p-4 bg-gradient-to-br from-amber-950/30 to-stone-900/40 flex items-start gap-3">
-              <Clock className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-              <div className="text-left">
-                <h3 className="text-amber-300 font-bold mb-1 font-display text-sm italic">The Historian</h3>
-                <p className="text-xs text-amber-200/60 leading-relaxed" style={{ fontFamily: 'Georgia, serif' }}>
-                  Historical patterns, precedents & lessons from past failures
+              <div className="px-5 py-3 space-y-2.5">
+                <p className="text-[11px] text-slate-300/70 italic">
+                  Perspective: "Can this system handle 10x growth without a rewrite?"
                 </p>
+                <div className="border-l-2 border-slate-500/40 pl-3">
+                  <p className="text-[11px] text-slate-400/60 leading-relaxed">
+                    "Your monolithic model processing pipeline should be decomposed into microservices for parallel watershed computation. The COM-based architecture creates a single point of failure that blocks all downstream analysis..."
+                  </p>
+                </div>
               </div>
             </div>
-            <div className="border border-emerald-400/40 rounded-lg p-4 bg-gradient-to-br from-emerald-950/30 to-black/40 flex items-start gap-3">
-              <Lightbulb className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
-              <div className="text-left">
-                <h3 className="text-emerald-300 font-bold mb-1 font-mono text-sm">The Innovator</h3>
-                <p className="text-xs text-emerald-300/60 leading-relaxed">
-                  Emerging tech, automation & future-proof solutions
+
+            {/* The Historian */}
+            <div className="border border-amber-600/30 rounded-xl bg-gradient-to-br from-amber-950/30 to-stone-900/40 overflow-hidden" data-testid="card-persona-historian">
+              <div className="px-5 pt-5 pb-3 border-b border-amber-600/10">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-lg bg-amber-900/40 border border-amber-700/30 flex items-center justify-center">
+                    <Clock className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <h3 className="text-amber-300 font-bold font-display text-base italic">The Historian</h3>
+                </div>
+                <p className="text-xs text-amber-200/50 leading-relaxed" style={{ fontFamily: 'Georgia, serif' }}>
+                  Analyzes: Industry precedents, failed migrations, regulatory changes, technology obsolescence patterns
                 </p>
               </div>
-            </div>
-            <div className="border border-red-500/40 rounded-lg p-4 bg-gradient-to-br from-red-950/30 to-black/40 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-              <div className="text-left">
-                <h3 className="text-red-400 font-extrabold mb-1 text-sm uppercase tracking-wide">The Skeptic</h3>
-                <p className="text-xs text-red-300/60 leading-relaxed font-semibold">
-                  Hidden costs, assumptions & sustainability challenges
+              <div className="px-5 py-3 space-y-2.5">
+                <p className="text-[11px] text-amber-200/60 italic" style={{ fontFamily: 'Georgia, serif' }}>
+                  Perspective: "Has this been tried before? What happened?"
                 </p>
+                <div className="border-l-2 border-amber-700/40 pl-3">
+                  <p className="text-[11px] text-amber-200/40 leading-relaxed" style={{ fontFamily: 'Georgia, serif' }}>
+                    "The 2019 Portland SWMM migration lost 3 years of calibration data because parameter formats weren't backward-compatible. The XP-SWMM to TUFLOW transition in Australia took 6 years longer than planned..."
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* The Innovator */}
+            <div className="border border-emerald-400/30 rounded-xl bg-gradient-to-br from-emerald-950/30 to-black/40 overflow-hidden" data-testid="card-persona-innovator">
+              <div className="px-5 pt-5 pb-3 border-b border-emerald-400/10">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-900/40 border border-emerald-500/30 flex items-center justify-center">
+                    <Lightbulb className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <h3 className="text-emerald-300 font-bold font-mono text-base">The Innovator</h3>
+                </div>
+                <p className="text-xs text-emerald-300/50 leading-relaxed font-mono">
+                  Analyzes: Emerging technologies, automation opportunities, digital twin potential, cloud-native architectures
+                </p>
+              </div>
+              <div className="px-5 py-3 space-y-2.5">
+                <p className="text-[11px] text-emerald-300/60 italic font-mono">
+                  Perspective: "What becomes possible with modern tools?"
+                </p>
+                <div className="border-l-2 border-emerald-500/40 pl-3">
+                  <p className="text-[11px] text-emerald-300/40 leading-relaxed font-mono">
+                    "PySWMM can wrap your existing engine in Python automation \u2014 enabling ML-augmented calibration that identifies optimal RDII parameters 10x faster than manual trial-and-error. Digital twin integration transforms static models into live operational assets..."
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* The Skeptic */}
+            <div className="border border-red-500/30 rounded-xl bg-gradient-to-br from-red-950/30 to-black/40 overflow-hidden" data-testid="card-persona-skeptic">
+              <div className="px-5 pt-5 pb-3 border-b border-red-500/10">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-lg bg-red-900/40 border border-red-600/30 flex items-center justify-center">
+                    <AlertCircle className="w-5 h-5 text-red-400" />
+                  </div>
+                  <h3 className="text-red-400 font-extrabold text-base uppercase tracking-wide">The Skeptic</h3>
+                </div>
+                <p className="text-xs text-red-300/50 leading-relaxed font-semibold">
+                  Analyzes: Hidden costs, unstated assumptions, institutional knowledge loss, migration risk, ROI reality checks
+                </p>
+              </div>
+              <div className="px-5 py-3 space-y-2.5">
+                <p className="text-[11px] text-red-300/60 italic font-semibold">
+                  Perspective: "What's the real cost nobody's talking about?"
+                </p>
+                <div className="border-l-2 border-red-600/40 pl-3">
+                  <p className="text-[11px] text-red-300/40 leading-relaxed">
+                    "Your 15 years of calibration data is coupled to a proprietary parameter format. Re-validating every RTK unit hydrograph against observed flow data could take 12-18 months at $150-200/hour \u2014 that's $200K-$500K in validation costs alone..."
+                  </p>
+                </div>
               </div>
             </div>
           </div>
