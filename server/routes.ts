@@ -218,6 +218,34 @@ Be specific and actionable. Do not hedge excessively - pick a side when you can.
   return prompt;
 }
 
+async function getRecentSessionContext(): Promise<string> {
+  try {
+    const recent = await storage.getRecentProphecies(3);
+    if (recent.length === 0) return "";
+
+    const summaries = recent.reverse().map((p, idx) => {
+      const isComparison = p.originalIdea.startsWith("[COMPARISON MODE]");
+      let topic = p.originalIdea;
+      if (isComparison) {
+        const optAMatch = p.originalIdea.match(/Option A:\s*(.+?)(?:\n|$)/);
+        const optBMatch = p.originalIdea.match(/Option B:\s*(.+?)(?:\n|$)/);
+        topic = `${optAMatch?.[1]?.trim() || "A"} vs ${optBMatch?.[1]?.trim() || "B"}`;
+      }
+      topic = topic.replace(/\[COMPARISON MODE\]\n?/g, "").replace(/\[Context:.*?\]/g, "").replace(/\[MODEL CONTEXT:.*?\]/g, "").trim();
+      if (topic.length > 80) topic = topic.slice(0, 80) + "...";
+      const date = p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "unknown";
+      const consensus = p.consensus?.slice(0, 100) || "";
+      return `Session ${idx + 1} (${date}): "${topic}" → ${consensus}`;
+    });
+
+    const context = `\n\nPREVIOUS ORACLE SESSIONS (reference these for continuity):\n${summaries.join("\n")}`;
+    if (context.length > 800) return context.slice(0, 800);
+    return context;
+  } catch (e) {
+    return "";
+  }
+}
+
 async function runCouncil(idea: string, councilMode: string = "standard", appContext?: any, queryMode?: string) {
   if (!openrouterClient) {
     throw new Error("AI integrations not configured");
@@ -227,7 +255,8 @@ async function runCouncil(idea: string, councilMode: string = "standard", appCon
     ? [...standardPersonas, ...extendedPersonas]
     : standardPersonas;
 
-  const userPrompt = buildUserPrompt(idea, appContext, queryMode);
+  const sessionContext = await getRecentSessionContext();
+  const userPrompt = buildUserPrompt(idea, appContext, queryMode) + sessionContext;
 
   const aiPromises = personas.map(async (persona) => {
     const response = await openrouterClient.chat.completions.create({
@@ -508,6 +537,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching prophecies:", error);
       res.status(500).json({ error: "Failed to fetch prophecies" });
+    }
+  });
+
+  app.get("/api/journey", async (req, res) => {
+    try {
+      const rawProphecies = await storage.getRecentProphecies(100);
+      const chronological = [...rawProphecies].reverse();
+
+      function extractTopic(idea: string): string {
+        const isComp = idea.startsWith("[COMPARISON MODE]");
+        let topic = idea;
+        if (isComp) {
+          const optAMatch = idea.match(/Option A:\s*(.+?)(?:\n|$)/);
+          const optBMatch = idea.match(/Option B:\s*(.+?)(?:\n|$)/);
+          topic = `${optAMatch?.[1]?.trim() || "A"} vs ${optBMatch?.[1]?.trim() || "B"}`;
+        }
+        topic = topic.replace(/\[COMPARISON MODE\]\n?/g, "").replace(/\[Context:.*?\]/g, "").replace(/\[MODEL CONTEXT:.*?\]/g, "").trim();
+        if (topic.length > 120) topic = topic.slice(0, 120) + "...";
+        return topic;
+      }
+
+      const sessions = chronological.map((p, idx) => {
+        const isComparison = p.originalIdea.startsWith("[COMPARISON MODE]");
+        const topic = extractTopic(p.originalIdea);
+
+        const keyRecommendations: string[] = [];
+        if (Array.isArray(p.aiResponses)) {
+          p.aiResponses.forEach((r: any) => {
+            const first = r.suggestion?.split(/[.!?]\s/)?.[0];
+            if (first && first.length > 20 && first.length < 200) {
+              keyRecommendations.push(`${r.persona}: ${first}.`);
+            }
+          });
+        }
+
+        return {
+          session: idx + 1,
+          id: p.id,
+          date: p.createdAt,
+          topic,
+          isComparison,
+          consensusPreview: p.consensus?.slice(0, 200) || "",
+          roadmapPreview: p.nanoPrompt?.slice(0, 200) || "",
+          personaCount: Array.isArray(p.aiResponses) ? p.aiResponses.length : 0,
+          keyRecommendations: keyRecommendations.slice(0, 4),
+        };
+      });
+
+      const allRoadmaps = chronological.map((p, idx) => ({
+        session: idx + 1,
+        topic: extractTopic(p.originalIdea),
+        date: p.createdAt,
+        roadmap: p.nanoPrompt || "",
+      }));
+
+      res.json({
+        totalSessions: sessions.length,
+        sessions,
+        strategicRoadmap: allRoadmaps,
+      });
+    } catch (error) {
+      console.error("Error fetching journey:", error);
+      res.status(500).json({ error: "Failed to fetch journey data" });
+    }
+  });
+
+  app.get("/api/prophecy/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+      const prophecy = await storage.getProphecy(id);
+      if (!prophecy) return res.status(404).json({ error: "Not found" });
+      res.json(prophecy);
+    } catch (error) {
+      console.error("Error fetching prophecy:", error);
+      res.status(500).json({ error: "Failed to fetch prophecy" });
     }
   });
 

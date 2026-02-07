@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2, Shield, BookOpen, Eye, Sparkles, Star, Activity, Link, FolderOpen, Globe, CloudRain } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2, Shield, BookOpen, Eye, Sparkles, Star, Activity, Link, FolderOpen, Globe, CloudRain, Brain, Map, Swords, Copy, Check } from "lucide-react";
 
 function ConstellationBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -270,6 +270,29 @@ interface RecentProphecy {
   createdAt: string;
 }
 
+interface JourneySession {
+  session: number;
+  id: number;
+  date: string;
+  topic: string;
+  isComparison: boolean;
+  consensusPreview: string;
+  roadmapPreview: string;
+  personaCount: number;
+  keyRecommendations: string[];
+}
+
+interface JourneyData {
+  totalSessions: number;
+  sessions: JourneySession[];
+  strategicRoadmap: Array<{
+    session: number;
+    topic: string;
+    date: string;
+    roadmap: string;
+  }>;
+}
+
 const confidenceColors: Record<string, { bg: string; text: string; border: string }> = {
   HIGH: { bg: "bg-emerald-500/15", text: "text-emerald-400", border: "border-emerald-500/30" },
   MEDIUM: { bg: "bg-amber-500/15", text: "text-amber-400", border: "border-amber-500/30" },
@@ -282,9 +305,13 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   const [expandedSources, setExpandedSources] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
-  const [recentProphecies, setRecentProphecies] = useState<RecentProphecy[]>([]);
   const [showSamplePreview, setShowSamplePreview] = useState(false);
   const [totalQueries, setTotalQueries] = useState<number>(0);
+  const [journeyData, setJourneyData] = useState<JourneyData | null>(null);
+  const [showJourney, setShowJourney] = useState(false);
+  const [showRoadmap, setShowRoadmap] = useState(false);
+  const [expandedSession, setExpandedSession] = useState<number | null>(null);
+  const [roadmapCopied, setRoadmapCopied] = useState(false);
 
   useEffect(() => {
     try {
@@ -292,17 +319,17 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
       setHistory(stored);
     } catch (e) {}
 
-    fetch("/api/prophecies?limit=5")
-      .then(r => r.json())
-      .then(data => {
-        if (Array.isArray(data)) setRecentProphecies(data);
-      })
-      .catch(() => {});
-
     fetch("/api/stats")
       .then(r => r.json())
       .then(data => {
         if (data?.totalQueries) setTotalQueries(data.totalQueries);
+      })
+      .catch(() => {});
+
+    fetch("/api/journey")
+      .then(r => r.json())
+      .then(data => {
+        if (data?.sessions) setJourneyData(data);
       })
       .catch(() => {});
   }, []);
@@ -386,29 +413,163 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           </div>
         </div>
 
-        {/* Recent Oracle Consultations - Live from DB */}
-        {recentProphecies.length > 0 && (
-          <div className="border border-purple-500/20 rounded-xl bg-gradient-to-b from-purple-950/20 to-black/30 overflow-hidden" data-testid="recent-consultations-panel">
-            <div className="px-5 py-3 border-b border-purple-500/10 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-purple-400 animate-pulse" />
-              <span className="text-sm font-mono text-purple-300 uppercase tracking-wider">Recent Oracle Consultations</span>
-              <span className="ml-auto text-[10px] text-purple-400/50 font-mono">LIVE</span>
-            </div>
-            <div className="divide-y divide-white/5">
-              {recentProphecies.map((prophecy) => (
-                <div key={prophecy.id} className="px-5 py-3 hover:bg-white/[0.02] transition-colors">
-                  <p className="text-sm text-foreground/70 line-clamp-2 leading-relaxed">"{prophecy.originalIdea}"</p>
-                  <div className="flex items-center gap-4 mt-1.5">
-                    <span className="text-[10px] text-muted-foreground/40 font-mono flex items-center gap-1">
-                      <Timer className="w-3 h-3" /> {timeAgo(prophecy.createdAt)}
-                    </span>
-                    <span className="text-[10px] text-purple-400/50 font-mono flex items-center gap-1">
-                      <Star className="w-3 h-3" /> {prophecy.aiResponses?.length || 4} perspectives
-                    </span>
+        {/* Oracle Journey - Strategic Advisory History */}
+        {journeyData && journeyData.totalSessions > 0 && (
+          <div className="space-y-4" data-testid="journey-section">
+            <div className="border border-indigo-500/25 rounded-xl bg-gradient-to-b from-indigo-950/20 to-black/30 overflow-hidden" data-testid="journey-panel">
+              <button
+                onClick={() => setShowJourney(!showJourney)}
+                className="w-full px-5 py-4 flex items-center gap-3 hover:bg-indigo-500/[0.03] transition-colors"
+                data-testid="button-toggle-journey"
+              >
+                <div className="w-9 h-9 rounded-lg bg-indigo-900/50 border border-indigo-500/30 flex items-center justify-center">
+                  <Brain className="w-5 h-5 text-indigo-400" />
+                </div>
+                <div className="flex-1 text-left">
+                  <span className="text-sm font-mono text-indigo-300 uppercase tracking-wider">Your Oracle Journey</span>
+                  <p className="text-[11px] text-muted-foreground/50 mt-0.5">
+                    {journeyData.totalSessions} session{journeyData.totalSessions !== 1 ? "s" : ""} &middot; The Oracle remembers your path
+                  </p>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-indigo-400/50 transition-transform ${showJourney ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showJourney && (
+                <div className="border-t border-indigo-500/10">
+                  <div className="px-5 py-3 bg-indigo-950/10 border-b border-indigo-500/5">
+                    <p className="text-[11px] text-indigo-300/50 italic">Each session builds on the last. Your Implementation Roadmaps accumulate into a strategic plan.</p>
+                  </div>
+
+                  <div className="divide-y divide-white/5 max-h-[400px] overflow-y-auto">
+                    {journeyData.sessions.map((session) => {
+                      const isExpanded = expandedSession === session.id;
+                      const dateStr = new Date(session.date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                      return (
+                        <div key={session.id} className="hover:bg-white/[0.015] transition-colors">
+                          <button
+                            onClick={() => setExpandedSession(isExpanded ? null : session.id)}
+                            className="w-full px-5 py-3.5 flex items-start gap-3.5 text-left"
+                            data-testid={`button-session-${session.session}`}
+                          >
+                            <div className="flex flex-col items-center gap-1 min-w-[2.5rem] pt-0.5">
+                              <span className="w-7 h-7 rounded-full bg-indigo-900/50 border border-indigo-500/30 flex items-center justify-center text-[11px] font-mono font-bold text-indigo-300">
+                                {session.session}
+                              </span>
+                              {session.session < journeyData!.totalSessions && (
+                                <div className="w-px h-3 bg-indigo-500/15" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs text-muted-foreground/40 font-mono">{dateStr}</span>
+                                {session.isComparison && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20 text-[9px] font-mono text-orange-400 uppercase">
+                                    <Swords className="w-2.5 h-2.5" /> vs
+                                  </span>
+                                )}
+                                <span className="text-[10px] text-indigo-400/40 font-mono">{session.personaCount} voices</span>
+                              </div>
+                              <p className="text-sm text-foreground/80 mt-1 leading-relaxed line-clamp-2">{session.topic}</p>
+                              {isExpanded && (
+                                <div className="mt-3 space-y-3">
+                                  {session.consensusPreview && (
+                                    <div className="pl-3 border-l-2 border-indigo-500/20">
+                                      <p className="text-[10px] font-mono text-indigo-400/50 uppercase tracking-wider mb-1">Consensus</p>
+                                      <p className="text-xs text-muted-foreground/60 leading-relaxed">{session.consensusPreview}...</p>
+                                    </div>
+                                  )}
+                                  {session.keyRecommendations.length > 0 && (
+                                    <div className="pl-3 border-l-2 border-purple-500/20">
+                                      <p className="text-[10px] font-mono text-purple-400/50 uppercase tracking-wider mb-1">Key Points</p>
+                                      <ul className="space-y-1">
+                                        {session.keyRecommendations.map((rec, i) => (
+                                          <li key={i} className="text-[11px] text-muted-foreground/50 flex items-start gap-1.5">
+                                            <span className="text-purple-400/30 mt-0.5 flex-shrink-0">-</span>
+                                            <span>{rec}</span>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); onEnter(session.topic); }}
+                                    className="text-[11px] font-mono text-indigo-400/70 hover:text-indigo-300 flex items-center gap-1.5 transition-colors"
+                                    data-testid={`button-follow-up-${session.session}`}
+                                  >
+                                    <ArrowRight className="w-3 h-3" /> Ask a follow-up question
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground/20 transition-transform mt-1 flex-shrink-0 ${isExpanded ? 'rotate-180' : ''}`} />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
+              )}
             </div>
+
+            {/* View My Roadmap Button */}
+            <button
+              onClick={() => setShowRoadmap(!showRoadmap)}
+              className="w-full flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl border border-primary/25 bg-gradient-to-r from-primary/5 to-orange-500/5 hover:from-primary/10 hover:to-orange-500/10 text-sm font-mono text-primary/80 hover:text-primary transition-all"
+              data-testid="button-view-roadmap"
+            >
+              <Map className="w-4 h-4" />
+              <span className="uppercase tracking-wider">View My Strategic Roadmap</span>
+              <span className="text-[10px] text-primary/40 ml-1">({journeyData.totalSessions} sessions)</span>
+            </button>
+
+            {/* Strategic Roadmap Panel */}
+            {showRoadmap && journeyData.strategicRoadmap.length > 0 && (
+              <div className="border border-primary/20 rounded-xl bg-gradient-to-b from-primary/5 to-black/30 overflow-hidden" data-testid="strategic-roadmap-panel">
+                <div className="px-5 py-4 border-b border-primary/10 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Map className="w-5 h-5 text-primary" />
+                    <span className="text-sm font-display text-primary uppercase tracking-widest">Strategic Roadmap</span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const fullRoadmap = journeyData.strategicRoadmap.map(r => 
+                        `SESSION ${r.session} (${new Date(r.date).toLocaleDateString()}): ${r.topic}\n${"─".repeat(40)}\n${r.roadmap}`
+                      ).join("\n\n" + "═".repeat(50) + "\n\n");
+                      navigator.clipboard.writeText(fullRoadmap);
+                      setRoadmapCopied(true);
+                      setTimeout(() => setRoadmapCopied(false), 2000);
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/20 text-[10px] font-mono text-primary/60 hover:text-primary hover:bg-primary/5 transition-all"
+                    data-testid="button-copy-strategic-roadmap"
+                  >
+                    {roadmapCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {roadmapCopied ? "Copied!" : "Copy All"}
+                  </button>
+                </div>
+                <div className="px-5 py-3 bg-primary/[0.02] border-b border-primary/5">
+                  <p className="text-[11px] text-muted-foreground/50 italic">Your accumulated implementation roadmaps across all Oracle sessions, forming a strategic plan.</p>
+                </div>
+                <div className="divide-y divide-white/5 max-h-[500px] overflow-y-auto">
+                  {journeyData.strategicRoadmap.map((entry) => {
+                    const dateStr = new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                    return (
+                      <div key={entry.session} className="px-5 py-4 hover:bg-white/[0.01] transition-colors">
+                        <div className="flex items-center gap-3 mb-2">
+                          <span className="w-6 h-6 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-[10px] font-mono font-bold text-primary/70">
+                            {entry.session}
+                          </span>
+                          <span className="text-xs font-mono text-muted-foreground/40">{dateStr}</span>
+                          <span className="text-xs text-foreground/60 font-medium truncate">{entry.topic}</span>
+                        </div>
+                        <div className="pl-9">
+                          <p className="text-xs text-muted-foreground/60 leading-relaxed whitespace-pre-wrap">{entry.roadmap}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
