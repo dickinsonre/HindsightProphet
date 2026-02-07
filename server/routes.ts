@@ -155,7 +155,52 @@ function parseConfidenceAndSources(text: string): { confidence: string; sources:
   return { confidence, sources, analysis };
 }
 
-function buildUserPrompt(idea: string, appContext?: any): string {
+function buildUserPrompt(idea: string, appContext?: any, queryMode?: string): string {
+  const isComparison = queryMode === "comparison" || idea.startsWith("[COMPARISON MODE]");
+
+  if (isComparison) {
+    const optionAMatch = idea.match(/Option A:\s*(.+?)(?:\n|$)/);
+    const optionBMatch = idea.match(/Option B:\s*(.+?)(?:\n|$)/);
+    const contextMatch = idea.match(/Context:\s*(.+?)(?:\n|$)/);
+    const modelContextMatch = idea.match(/\[MODEL CONTEXT:\s*(.+?)\]/);
+
+    const optA = optionAMatch?.[1]?.trim() || "Option A";
+    const optB = optionBMatch?.[1]?.trim() || "Option B";
+    const ctx = contextMatch?.[1]?.trim() || "";
+    const modelCtx = modelContextMatch?.[1]?.trim() || "";
+
+    let prompt = `You are comparing two options. Analyze BOTH from your unique perspective.
+
+OPTION A: ${optA}
+OPTION B: ${optB}`;
+    if (ctx) prompt += `\nCONTEXT: ${ctx}`;
+    if (modelCtx) prompt += `\nMODEL CONTEXT: ${modelCtx}`;
+
+    prompt += `
+
+You MUST structure your response EXACTLY as follows:
+
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+OPTION A ANALYSIS:
+[2-3 paragraphs analyzing Option A from your perspective - strengths, weaknesses, risks]
+
+OPTION B ANALYSIS:
+[2-3 paragraphs analyzing Option B from your perspective - strengths, weaknesses, risks]
+
+VERDICT: [A|B|DEPENDS]
+[1-2 paragraphs explaining your recommendation and under what conditions]
+
+SOURCES:
+- [Source 1]
+- [Source 2]
+- [Source 3]
+
+Be specific and actionable. Do not hedge excessively - pick a side when you can.`;
+
+    return prompt;
+  }
+
   let prompt = `Analyze this idea from your perspective:\n\n"${idea}"`;
 
   if (appContext) {
@@ -173,7 +218,7 @@ function buildUserPrompt(idea: string, appContext?: any): string {
   return prompt;
 }
 
-async function runCouncil(idea: string, councilMode: string = "standard", appContext?: any) {
+async function runCouncil(idea: string, councilMode: string = "standard", appContext?: any, queryMode?: string) {
   if (!openrouterClient) {
     throw new Error("AI integrations not configured");
   }
@@ -182,7 +227,7 @@ async function runCouncil(idea: string, councilMode: string = "standard", appCon
     ? [...standardPersonas, ...extendedPersonas]
     : standardPersonas;
 
-  const userPrompt = buildUserPrompt(idea, appContext);
+  const userPrompt = buildUserPrompt(idea, appContext, queryMode);
 
   const aiPromises = personas.map(async (persona) => {
     const response = await openrouterClient.chat.completions.create({
@@ -209,7 +254,54 @@ async function runCouncil(idea: string, councilMode: string = "standard", appCon
 
   const aiResponses = await Promise.all(aiPromises);
 
-  const synthesisPrompt = `You are The Prophet, the synthesis AI. ${personas.length} AI agents have analyzed an idea:
+  const isComparison = queryMode === "comparison" || idea.startsWith("[COMPARISON MODE]");
+
+  let synthesisPrompt: string;
+
+  if (isComparison) {
+    const optionAMatch = idea.match(/Option A:\s*(.+?)(?:\n|$)/);
+    const optionBMatch = idea.match(/Option B:\s*(.+?)(?:\n|$)/);
+    const optA = optionAMatch?.[1]?.trim() || "Option A";
+    const optB = optionBMatch?.[1]?.trim() || "Option B";
+
+    synthesisPrompt = `You are The Prophet, the synthesis AI. ${personas.length} AI agents have compared two options:
+
+Option A: "${optA}"
+Option B: "${optB}"
+${appContext ? `\nApplication Context: ${JSON.stringify(appContext)}` : ""}
+
+${aiResponses.map((r, i) => `${i + 1}. ${r.persona} [Confidence: ${r.confidence}]:\n${r.suggestion}\nSources: ${r.sources.join("; ")}`).join('\n\n')}
+
+Your task:
+
+SECTION 1 - CONSENSUS:
+Synthesize the ${personas.length} comparison verdicts into a FINAL VERDICT. Your synthesis should:
+- Tally the individual verdicts (how many favored A, B, or said it depends)
+- Identify where the council agrees and disagrees
+- Declare a clear overall recommendation: Option A, Option B, or "It Depends" with specific conditions
+- Explain the decisive factors that tip the balance
+- Highlight which scenarios favor each option
+- Address the key risks of the recommended choice
+Minimum 4-5 substantial paragraphs.
+
+SECTION 2 - IMPLEMENTATION ROADMAP:
+Create a detailed implementation guide (minimum 15-20 sentences) for the RECOMMENDED option, including:
+- Migration or adoption steps if switching from one to the other
+- Timeline with concrete phases
+- Key risks and mitigation strategies
+- Success criteria and measurable metrics
+- When to reconsider and switch to the alternative
+
+FORMAT YOUR RESPONSE AS FOLLOWS (NO JSON):
+CONSENSUS:
+[Your full multi-paragraph verdict and synthesis here]
+
+IMPLEMENTATION ROADMAP:
+[Your full detailed implementation roadmap here]
+
+Do not include any additional text. Separate the sections clearly with the headers above.`;
+  } else {
+    synthesisPrompt = `You are The Prophet, the synthesis AI. ${personas.length} AI agents have analyzed an idea:
 
 Original Idea: "${idea}"
 ${appContext ? `\nApplication Context: ${JSON.stringify(appContext)}` : ""}
@@ -238,6 +330,7 @@ IMPLEMENTATION ROADMAP:
 [Your full detailed implementation roadmap here]
 
 Do not include any additional text. Separate the sections clearly with the headers above.`;
+  }
 
   const synthesisResponse = await openrouterClient.chat.completions.create({
     model: "google/gemini-2.5-pro",
@@ -279,7 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/prophecy", async (req, res) => {
     try {
-      const { idea, councilMode = "standard" } = req.body;
+      const { idea, councilMode = "standard", queryMode = "standard" } = req.body;
 
       if (!idea || typeof idea !== "string") {
         return res.status(400).json({ error: "Idea is required and must be a string" });
@@ -292,9 +385,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("[DEBUG] Starting prophecy generation for idea:", idea.slice(0, 50) + "...");
-      console.log("[DEBUG] Council mode:", councilMode);
+      console.log("[DEBUG] Council mode:", councilMode, "| Query mode:", queryMode);
 
-      const { aiResponses, consensus, nanoPrompt } = await runCouncil(idea, councilMode);
+      const { aiResponses, consensus, nanoPrompt } = await runCouncil(idea, councilMode, undefined, queryMode);
 
       const prophecy = await storage.createProphecy({
         originalIdea: idea,

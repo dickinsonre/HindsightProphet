@@ -12,6 +12,7 @@ export default function ProphetPage() {
   const [consensus, setConsensus] = useState("");
   const [nanoPrompt, setNanoPrompt] = useState("");
   const [initialIdea, setInitialIdea] = useState("");
+  const [queryMode, setQueryMode] = useState<"standard" | "comparison">("standard");
   const { toast } = useToast();
 
   const handleEnter = (idea?: string) => {
@@ -21,8 +22,9 @@ export default function ProphetPage() {
     setViewState("input");
   };
 
-  const handleProphecy = async (idea: string, councilMode: "standard" | "full" = "standard") => {
+  const handleProphecy = async (idea: string, councilMode: "standard" | "full" = "standard", mode: "standard" | "comparison" = "standard") => {
     setOriginalIdea(idea);
+    setQueryMode(mode);
     setViewState("processing");
 
     try {
@@ -31,7 +33,7 @@ export default function ProphetPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ idea, councilMode }),
+        body: JSON.stringify({ idea, councilMode, queryMode: mode }),
       });
 
       if (!response.ok) {
@@ -68,6 +70,7 @@ export default function ProphetPage() {
             consensus={consensus} 
             nanoPrompt={nanoPrompt}
             originalIdea={originalIdea}
+            queryMode={queryMode}
             onReset={() => {
               setViewState("input");
               setOriginalIdea("");

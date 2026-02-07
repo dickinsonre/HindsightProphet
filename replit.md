@@ -10,6 +10,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **Comparison/Versus Mode** (Feb 2026): Side-by-side comparison mode for evaluating two options (e.g., SWMM vs InfoSWMM). Each persona provides structured Option A/B analysis with individual verdicts (A/B/DEPENDS). Results display in a side-by-side layout with animated verdict tally bar, color-coded verdict badges per persona, and a synthesized Final Verdict from The Prophet. Toggle between Standard Query and Comparison Mode via the input UI.
 - **Model-Aware Mode** (Feb 2026): Users can paste .inp file headers or model summaries into a structured input panel. Auto-parses nodes, links, subcatchments, rain gages, outfalls, storage, pumps, calibration date, and software. Model context is appended to the Oracle query for infrastructure-specific advice. Button text changes to "Get Model-Specific Advice" when active.
 - **Atmospheric UI Overhaul** (Feb 2026): Added animated constellation/network canvas background, floating crystal ball animation, typewriter tagline ("Hindsight is 20/20."), breathing persona icon animations, glowing CTA button, and detailed proof-point persona cards with analysis areas, perspective questions, and sample insights.
 - **Oracle Performance Panel** (Feb 2026): Live stats dashboard showing response time, perspectives per query, word count, roadmap steps, live query count from DB (`/api/stats`), and domains covered.
