@@ -2,14 +2,16 @@ import { motion } from "framer-motion";
 import { Orb } from "./Orb";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Copy, Check, Zap, Clock, Lightbulb, AlertCircle, Scale, Wrench, Share2, Download } from "lucide-react";
-import { useState } from "react";
+import { Copy, Check, Zap, Clock, Lightbulb, AlertCircle, Scale, Wrench, Share2, Download, Shield, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
 interface Result {
   persona: string;
-  color: "cyan" | "magenta" | "lime" | "blue";
+  color: "cyan" | "magenta" | "lime" | "blue" | "violet" | "orange";
   suggestion: string;
+  confidence?: string;
+  sources?: string[];
 }
 
 interface ResultsViewProps {
@@ -74,10 +76,33 @@ const personaStyles: Record<string, { text: string; border: string; bg: string; 
   }
 };
 
+const confidenceColors: Record<string, { bg: string; text: string; border: string }> = {
+  HIGH: { bg: "bg-emerald-500/15", text: "text-emerald-400", border: "border-emerald-500/30" },
+  MEDIUM: { bg: "bg-amber-500/15", text: "text-amber-400", border: "border-amber-500/30" },
+  LOW: { bg: "bg-red-500/15", text: "text-red-400", border: "border-red-500/30" },
+};
+
 export function ResultsView({ results, consensus, nanoPrompt, originalIdea, onReset }: ResultsViewProps) {
   const [copied, setCopied] = useState(false);
   const [copiedFull, setCopiedFull] = useState(false);
   const [shared, setShared] = useState(false);
+  const [expandedSources, setExpandedSources] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const history = JSON.parse(localStorage.getItem("prophet_history") || "[]");
+      const exists = history.some((h: any) => h.originalIdea === originalIdea);
+      if (!exists) {
+        history.unshift({
+          originalIdea,
+          consensus: consensus.slice(0, 200),
+          timestamp: new Date().toISOString(),
+          personaCount: results.length
+        });
+        localStorage.setItem("prophet_history", JSON.stringify(history.slice(0, 20)));
+      }
+    } catch (e) {}
+  }, [originalIdea, consensus, results.length]);
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(nanoPrompt);
@@ -95,7 +120,7 @@ ${"=".repeat(40)}
 INDIVIDUAL PERSPECTIVES
 ${"=".repeat(40)}
 
-${results.map(r => `--- ${r.persona} ---\n${r.suggestion}`).join('\n\n')}
+${results.map(r => `--- ${r.persona} [Confidence: ${r.confidence || "N/A"}] ---\n${r.suggestion}${r.sources && r.sources.length > 0 ? `\n\nSources:\n${r.sources.map(s => `  - ${s}`).join('\n')}` : ''}`).join('\n\n')}
 
 ${"=".repeat(40)}
 UNIFIED CONSENSUS
@@ -135,20 +160,9 @@ View the full analysis with Implementation Roadmap at ${window.location.href}`;
     }
   };
 
-  // Save to local history
-  try {
-    const history = JSON.parse(localStorage.getItem("prophet_history") || "[]");
-    const exists = history.some((h: any) => h.originalIdea === originalIdea);
-    if (!exists) {
-      history.unshift({
-        originalIdea,
-        consensus: consensus.slice(0, 200),
-        timestamp: new Date().toISOString(),
-        personaCount: results.length
-      });
-      localStorage.setItem("prophet_history", JSON.stringify(history.slice(0, 20)));
-    }
-  } catch (e) {}
+  const toggleSources = (idx: number) => {
+    setExpandedSources(prev => ({ ...prev, [idx]: !prev[idx] }));
+  };
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 py-12 space-y-12">
@@ -164,7 +178,6 @@ View the full analysis with Implementation Roadmap at ${window.location.href}`;
         </p>
       </motion.div>
 
-      {/* The Consensus */}
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -196,7 +209,6 @@ View the full analysis with Implementation Roadmap at ${window.location.href}`;
         </Card>
       </motion.div>
 
-      {/* Share & Export Bar */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -214,13 +226,16 @@ View the full analysis with Implementation Roadmap at ${window.location.href}`;
         </div>
       </motion.div>
 
-      {/* The Perspectives - Enhanced with Visual Identity */}
       <div className="space-y-6">
         <h2 className="text-2xl font-display text-primary tracking-widest uppercase border-b border-primary/20 pb-4">Individual Perspectives</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {results.map((res, idx) => {
             const Icon = personaIcons[res.persona] || Zap;
             const styles = personaStyles[res.persona] || personaStyles["The Architect"];
+            const confidence = res.confidence || "MEDIUM";
+            const confStyle = confidenceColors[confidence] || confidenceColors.MEDIUM;
+            const hasSources = res.sources && res.sources.length > 0;
+            const sourcesExpanded = expandedSources[idx];
             
             return (
               <motion.div 
@@ -233,9 +248,15 @@ View the full analysis with Implementation Roadmap at ${window.location.href}`;
                   <div className="flex items-start gap-3 border-b border-white/5 pb-4">
                     <Icon className={`w-6 h-6 ${styles.text} flex-shrink-0 mt-0.5`} />
                     <div className="flex-1">
-                      <h4 className={`text-lg ${styles.headerFont}`}>
-                        {res.persona}
-                      </h4>
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <h4 className={`text-lg ${styles.headerFont}`}>
+                          {res.persona}
+                        </h4>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border ${confStyle.bg} ${confStyle.text} ${confStyle.border}`} data-testid={`confidence-${idx}`}>
+                          <Shield className="w-3 h-3" />
+                          {confidence}
+                        </span>
+                      </div>
                       <span className="text-xs text-muted-foreground/50 font-mono uppercase">Analysis Complete</span>
                     </div>
                   </div>
@@ -244,6 +265,33 @@ View the full analysis with Implementation Roadmap at ${window.location.href}`;
                       {res.suggestion}
                     </div>
                   </ScrollArea>
+                  {hasSources && (
+                    <div className="border-t border-white/5 pt-3">
+                      <button
+                        onClick={() => toggleSources(idx)}
+                        className="flex items-center gap-2 text-xs font-mono text-muted-foreground/60 hover:text-muted-foreground transition-colors w-full"
+                        data-testid={`button-sources-${idx}`}
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span className="uppercase tracking-wider">{res.sources!.length} Sources</span>
+                        {sourcesExpanded ? <ChevronUp className="w-3 h-3 ml-auto" /> : <ChevronDown className="w-3 h-3 ml-auto" />}
+                      </button>
+                      {sourcesExpanded && (
+                        <motion.ul
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          className="mt-2 space-y-1"
+                        >
+                          {res.sources!.map((source, sIdx) => (
+                            <li key={sIdx} className="text-xs text-muted-foreground/50 pl-5 flex items-start gap-1.5">
+                              <span className="text-primary/40 mt-0.5 flex-shrink-0">-</span>
+                              <span>{source}</span>
+                            </li>
+                          ))}
+                        </motion.ul>
+                      )}
+                    </div>
+                  )}
                 </Card>
               </motion.div>
             );

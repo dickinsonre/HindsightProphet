@@ -2,11 +2,22 @@
 
 ## Overview
 
-Hindsight Prophet is an AI-powered oracle application that analyzes user ideas through four distinct AI perspectives (The Analyst, The Critic, The Innovator, and The Historian), then synthesizes their insights into a unified consensus and actionable nano-prompt. Built with React and Express, it provides an immersive, mystical interface for receiving AI-driven feedback on system designs, models, and ideas.
+Hindsight Prophet is an AI-powered oracle application that analyzes user ideas through multiple AI perspectives (The Architect, The Historian, The Innovator, The Skeptic, and optionally The Regulator and The Operator), then synthesizes their insights into a unified consensus and implementation roadmap. Built with React and Express, it provides an immersive cyber-oracle interface for receiving evidence-based, multi-perspective AI analysis of system designs, models, and engineering ideas. The system exclusively uses Google Gemini 2.5 Pro via OpenRouter.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Recent Changes
+
+- **Embeddable Oracle API** (Feb 2026): Added `POST /api/oracle/ask` endpoint for cross-app integration, accepting question + app context. Also `GET /api/oracle/health` for status checks.
+- **Confidence Levels & Citations** (Feb 2026): Each persona now returns a confidence level (HIGH/MEDIUM/LOW) and 3-5 source citations. Parsed from AI responses and displayed in the UI with expandable source lists.
+- **History UI** (Feb 2026): Past queries stored in localStorage are now visible via a collapsible "Past Queries" panel on the welcome screen, with individual remove and clear-all actions.
+- **Council Toggle** (Feb 2026): Standard (4 personas) vs Full Council (6 personas) toggle adds Regulator and Operator perspectives.
+- **Implementation Roadmap** (Feb 2026): Renamed from "Nano Banana Prompt" to "Implementation Roadmap" across all files.
+- **Visually Distinct Personas** (Feb 2026): Each persona has unique colors, fonts, and visual identity (Architect=steel/mono, Historian=amber/serif, Innovator=green/mono, Skeptic=red/bold).
+- **Template Categories** (Feb 2026): Categorized prompt templates (Migration, Model Management, Technology, Infrastructure).
+- **Share/Export** (Feb 2026): Copy full analysis, share with team, and copy roadmap functionality.
 
 ## System Architecture
 
@@ -14,17 +25,18 @@ Preferred communication style: Simple, everyday language.
 
 **Framework**: React 18 with TypeScript, using Vite as the build tool and development server.
 
-**UI Component Library**: Heavily relies on shadcn/ui components (Radix UI primitives) with custom styling. The design system uses Tailwind CSS with a custom theme featuring a dark, mystical aesthetic with gold accents.
+**UI Component Library**: Heavily relies on shadcn/ui components (Radix UI primitives) with custom styling. The design system uses Tailwind CSS with a custom theme featuring a dark cyber-oracle aesthetic with gold accents.
 
 **Styling Approach**: 
 - Tailwind CSS v4 (using `@import "tailwindcss"` syntax)
-- Custom CSS variables for theme colors including AI personality colors (cyan, magenta, lime, electric blue)
+- Custom CSS variables for theme colors including AI personality colors (slate/cyan for Architect, amber for Historian, emerald/lime for Innovator, red for Skeptic, violet for Regulator, orange for Operator)
 - Google Fonts integration (Cinzel for display, Space Mono for monospace)
 - Custom animations using framer-motion for visual effects
 
 **State Management**: 
 - React Query (@tanstack/react-query) for server state management
 - Local component state with React hooks for UI state
+- localStorage for query history persistence
 - Custom toast notification system
 
 **Routing**: wouter (lightweight client-side routing)
@@ -33,7 +45,7 @@ Preferred communication style: Simple, everyday language.
 - Component-based architecture with separation of concerns
 - Custom hooks for reusable logic (use-mobile, use-toast)
 - Form handling with React Hook Form and Zod validation
-- Three-stage view state machine: input → processing → results
+- Four-stage view state machine: welcome → input → processing → results
 
 ### Backend Architecture
 
@@ -45,9 +57,11 @@ Preferred communication style: Simple, everyday language.
 - Separate entry points (index-dev.ts and index-prod.ts) handle environment-specific setup
 
 **API Design**:
-- RESTful endpoint `/api/prophecy` accepts user ideas and returns AI analysis
-- Supports multiple AI providers through OpenAI-compatible interfaces
-- Graceful degradation when AI integrations aren't configured
+- `POST /api/prophecy` - Main UI endpoint for idea analysis
+- `POST /api/oracle/ask` - Embeddable API endpoint accepting question + app context for cross-app integration
+- `GET /api/oracle/health` - Health check and API documentation endpoint
+- `GET /api/prophecies` - Retrieve recent prophecies
+- Shared `runCouncil()` function used by both prophecy and oracle endpoints
 
 **Request Handling**:
 - JSON body parsing with raw body preservation for webhook support
@@ -62,39 +76,69 @@ Preferred communication style: Simple, everyday language.
 
 **Schema Design**:
 - `users` table: Basic user management (currently unused in main flow)
-- `prophecies` table: Stores original ideas, AI responses (as JSONB), consensus, and nano-prompts
+- `prophecies` table: Stores original ideas, AI responses (as JSONB with confidence and sources), consensus, and implementation roadmaps
 - Database migrations managed through drizzle-kit
 
 **Data Flow**: 
-- AI responses stored as structured JSONB containing persona, color, and suggestion
+- AI responses stored as structured JSONB containing persona, color, suggestion, confidence level, and source citations
 - Supports retrieval of recent prophecies with ordering
 
 ### AI Integration Architecture
 
-**Multi-Provider Strategy**: Supports up to four AI providers through environment variable configuration:
-- OpenAI
-- Anthropic (via OpenAI-compatible endpoint)
-- Google Gemini (via OpenAI-compatible endpoint)
-- OpenRouter (fallback/primary option)
+**Single Provider**: Google Gemini 2.5 Pro via OpenRouter exclusively
 
-**Client Initialization**: Each provider conditionally initialized based on API key availability. All use OpenAI SDK with custom base URLs for compatibility.
+**Client**: OpenAI SDK with OpenRouter base URL (`AI_INTEGRATIONS_OPENROUTER_API_KEY`)
+
+**AI Personas**:
+- The Architect (standard) - Technical scalability and structural integrity
+- The Historian (standard) - Historical patterns and lessons from failures
+- The Innovator (standard) - Emerging tech and future-proof solutions
+- The Skeptic (standard) - Cost-benefit analysis and hidden costs
+- The Regulator (full council) - EPA compliance and regulatory frameworks
+- The Operator (full council) - Field operations and maintenance reality
 
 **AI Workflow**:
-1. User submits idea
-2. Four AI personalities analyze the idea in parallel
-3. Responses are collected and stored
-4. A fifth AI call synthesizes consensus and generates nano-prompt
-5. Results returned to client and stored in database
+1. User submits idea (with optional app context for API calls)
+2. 4 or 6 AI personas analyze the idea in parallel (4000 token limit each)
+3. Each persona returns confidence level (HIGH/MEDIUM/LOW) and source citations
+4. Responses parsed to extract confidence and sources from plain text format
+5. Prophet synthesis call combines all perspectives (8000 token limit)
+6. Results returned to client and stored in database
+
+**Confidence & Citations**:
+- Each persona includes `[CONFIDENCE: HIGH|MEDIUM|LOW]` at response start
+- Each persona includes `SOURCES:` section with 3-5 references at response end
+- `parseConfidenceAndSources()` extracts structured data from plain text
 
 **Error Handling**: Graceful degradation if AI services unavailable, with user-facing error messages.
+
+### Embeddable Oracle API
+
+**Endpoint**: `POST /api/oracle/ask`
+
+**Request Format**:
+```json
+{
+  "question": "Which topology for flat terrain?",
+  "context": {
+    "app": "topo-wizard",
+    "topology": "hexagonal",
+    "nodes": 48,
+    "betti_0": 1,
+    "betti_1": 3
+  },
+  "councilMode": "standard"
+}
+```
+
+**Response Format**: Structured JSON with perspectives (including confidence and sources), consensus, implementation roadmap, and metadata.
+
+**Health Check**: `GET /api/oracle/health` returns status, available personas, and API documentation.
 
 ## External Dependencies
 
 ### AI Services
-- **OpenAI**: Primary AI provider (optional, requires `AI_INTEGRATIONS_OPENAI_API_KEY`)
-- **Anthropic**: Secondary AI provider (optional, requires `AI_INTEGRATIONS_ANTHROPIC_API_KEY`)
-- **Google Gemini**: Tertiary AI provider (optional, requires `AI_INTEGRATIONS_GEMINI_API_KEY`)
-- **OpenRouter**: Quaternary provider with access to multiple models (recommended, requires `AI_INTEGRATIONS_OPENROUTER_API_KEY`)
+- **OpenRouter**: Primary and only AI provider, accessing Google Gemini 2.5 Pro (requires `AI_INTEGRATIONS_OPENROUTER_API_KEY`)
 
 ### Database
 - **Neon Serverless PostgreSQL**: Managed PostgreSQL database with WebSocket support

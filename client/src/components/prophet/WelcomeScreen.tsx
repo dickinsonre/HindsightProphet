@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench } from "lucide-react";
+import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2 } from "lucide-react";
 
 interface WelcomeScreenProps {
   onEnter: (initialIdea?: string) => void;
@@ -93,9 +93,36 @@ const templateCategories = [
   }
 ];
 
+interface HistoryEntry {
+  originalIdea: string;
+  consensus: string;
+  timestamp: string;
+  personaCount: number;
+}
+
 export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   const [expandedPersona, setExpandedPersona] = useState<string | null>(null);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("prophet_history") || "[]");
+      setHistory(stored);
+    } catch (e) {}
+  }, []);
+
+  const clearHistory = () => {
+    localStorage.removeItem("prophet_history");
+    setHistory([]);
+  };
+
+  const removeHistoryItem = (idx: number) => {
+    const updated = history.filter((_, i) => i !== idx);
+    localStorage.setItem("prophet_history", JSON.stringify(updated));
+    setHistory(updated);
+  };
 
   const personaCardStyles: Record<string, string> = {
     cyan: "border-slate-400/40 bg-gradient-to-br from-slate-800/60 to-slate-900/40",
@@ -130,6 +157,65 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </p>
           </div>
         </div>
+
+        {/* Past Queries History */}
+        {history.length > 0 && (
+          <div className="space-y-3">
+            <button
+              onClick={() => setShowHistory(!showHistory)}
+              className="flex items-center gap-2 text-sm font-mono text-primary/70 hover:text-primary transition-colors w-full justify-center"
+              data-testid="button-toggle-history"
+            >
+              <History className="w-4 h-4" />
+              <span className="uppercase tracking-wider">Past Queries ({history.length})</span>
+              {showHistory ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            {showHistory && (
+              <div className="border border-white/10 rounded-xl bg-black/30 overflow-hidden" data-testid="history-panel">
+                <div className="flex items-center justify-between px-4 py-2 border-b border-white/5">
+                  <span className="text-xs text-muted-foreground/50 font-mono uppercase">Recent Analyses</span>
+                  <button
+                    onClick={clearHistory}
+                    className="text-xs text-red-400/50 hover:text-red-400 flex items-center gap-1 transition-colors"
+                    data-testid="button-clear-history"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Clear All
+                  </button>
+                </div>
+                <div className="divide-y divide-white/5 max-h-[300px] overflow-y-auto">
+                  {history.map((entry, idx) => (
+                    <div
+                      key={idx}
+                      className="px-4 py-3 hover:bg-white/5 transition-colors group flex items-start gap-3"
+                    >
+                      <button
+                        onClick={() => onEnter(entry.originalIdea)}
+                        className="flex-1 text-left min-w-0"
+                        data-testid={`button-history-${idx}`}
+                      >
+                        <p className="text-sm text-foreground/80 truncate">{entry.originalIdea}</p>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-[10px] text-muted-foreground/40 font-mono">
+                            {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                          <span className="text-[10px] text-primary/40 font-mono">{entry.personaCount} voices</span>
+                        </div>
+                      </button>
+                      <button
+                        onClick={() => removeHistoryItem(idx)}
+                        className="opacity-0 group-hover:opacity-100 text-muted-foreground/30 hover:text-red-400 transition-all p-1"
+                        data-testid={`button-remove-history-${idx}`}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Description */}
         <div className="space-y-6 text-center sm:text-left">

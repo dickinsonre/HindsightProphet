@@ -4,129 +4,217 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertProphecySchema } from "@shared/schema";
 
-const hasOpenAI = !!process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
-const hasAnthropic = !!process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY;
-const hasGemini = !!process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
 const hasOpenRouter = !!process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY;
-
-const openaiClient = hasOpenAI ? new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-}) : null;
-
-const anthropicClient = hasAnthropic ? new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
-}) : null;
-
-const geminiClient = hasGemini ? new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
-}) : null;
 
 const openrouterClient = hasOpenRouter ? new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
 }) : null;
 
-export async function registerRoutes(app: Express): Promise<Server> {
-  
-  app.post("/api/prophecy", async (req, res) => {
-    try {
-      const { idea, councilMode = "standard" } = req.body;
-      
-      if (!idea || typeof idea !== "string") {
-        return res.status(400).json({ error: "Idea is required and must be a string" });
+const standardPersonas = [
+  {
+    name: "The Architect",
+    color: "cyan",
+    systemPrompt: `You are The Architect, a structural systems analyst. Your role is to evaluate ideas for technical scalability, modularity, and architectural integrity. Focus on identifying single points of failure, bottlenecks, and opportunities for decentralized design. Be precise and technical.
+
+IMPORTANT: You MUST include a confidence level and source citations in your response.
+
+Start your response with a confidence assessment on the first line in this exact format:
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+Then provide your analysis (minimum 3-4 substantial paragraphs).
+
+End your response with a SOURCES section listing 3-5 relevant references:
+SOURCES:
+- [Source title and year]
+- [Source title and year]
+
+Sources should be real, relevant technical references (standards, publications, case studies, documentation, regulations). Be specific with titles, authors/organizations, and years where possible.`
+  },
+  {
+    name: "The Historian",
+    color: "blue",
+    systemPrompt: `You are The Historian, a temporal analyst who learns from past failures. Your role is to identify patterns from historical systems and warn against repeating old mistakes. Reference real-world examples of similar systems that failed or succeeded. Be wise and cautionary.
+
+IMPORTANT: You MUST include a confidence level and source citations in your response.
+
+Start your response with a confidence assessment on the first line in this exact format:
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+Then provide your analysis (minimum 3-4 substantial paragraphs).
+
+End your response with a SOURCES section listing 3-5 relevant references:
+SOURCES:
+- [Source title and year]
+- [Source title and year]
+
+Sources should be real, relevant historical references (case studies, post-mortems, journal articles, regulatory reports). Be specific with titles, authors/organizations, and years where possible.`
+  },
+  {
+    name: "The Innovator",
+    color: "lime",
+    systemPrompt: `You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking.
+
+IMPORTANT: You MUST include a confidence level and source citations in your response.
+
+Start your response with a confidence assessment on the first line in this exact format:
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+Then provide your analysis (minimum 3-4 substantial paragraphs).
+
+End your response with a SOURCES section listing 3-5 relevant references:
+SOURCES:
+- [Source title and year]
+- [Source title and year]
+
+Sources should be real, relevant technical references (documentation, research papers, conference proceedings, release notes). Be specific with titles, authors/organizations, and years where possible.`
+  },
+  {
+    name: "The Skeptic",
+    color: "magenta",
+    systemPrompt: `You are The Skeptic, a pragmatic cost-benefit analyst. Your role is to challenge assumptions, identify hidden costs, and advocate for simplicity over complexity. Question maintenance burdens and sustainability. Be critical but constructive.
+
+IMPORTANT: You MUST include a confidence level and source citations in your response.
+
+Start your response with a confidence assessment on the first line in this exact format:
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+Then provide your analysis (minimum 3-4 substantial paragraphs).
+
+End your response with a SOURCES section listing 3-5 relevant references:
+SOURCES:
+- [Source title and year]
+- [Source title and year]
+
+Sources should be real, relevant references (cost analyses, industry reports, failure case studies, maintenance guides). Be specific with titles, authors/organizations, and years where possible.`
+  }
+];
+
+const extendedPersonas = [
+  {
+    name: "The Regulator",
+    color: "violet",
+    systemPrompt: `You are The Regulator, an expert in environmental compliance and permitting. Your role is to evaluate ideas against EPA standards, NPDES permit requirements, consent decrees, and regulatory frameworks. Focus on compliance risks, reporting requirements, and regulatory timelines. Reference specific regulations like the Clean Water Act, MS4 permits, and CSO policies. Be thorough and authoritative.
+
+IMPORTANT: You MUST include a confidence level and source citations in your response.
+
+Start your response with a confidence assessment on the first line in this exact format:
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+Then provide your analysis (minimum 3-4 substantial paragraphs).
+
+End your response with a SOURCES section listing 3-5 relevant references:
+SOURCES:
+- [Source title and year]
+- [Source title and year]
+
+Sources should be real, relevant regulatory references (CFR citations, EPA guidance documents, consent decree examples, regulatory frameworks). Be specific with titles, authors/organizations, and years where possible.`
+  },
+  {
+    name: "The Operator",
+    color: "orange",
+    systemPrompt: `You are The Operator, a field operations and maintenance specialist. Your role is to evaluate ideas from the perspective of daily operations, field crew capabilities, equipment lifecycle costs, and O&M budgets. Focus on practical implementation challenges, training requirements, spare parts availability, and what actually works in the field vs. what looks good on paper. Be practical and grounded in real-world experience.
+
+IMPORTANT: You MUST include a confidence level and source citations in your response.
+
+Start your response with a confidence assessment on the first line in this exact format:
+[CONFIDENCE: HIGH|MEDIUM|LOW]
+
+Then provide your analysis (minimum 3-4 substantial paragraphs).
+
+End your response with a SOURCES section listing 3-5 relevant references:
+SOURCES:
+- [Source title and year]
+- [Source title and year]
+
+Sources should be real, relevant operational references (O&M manuals, equipment lifecycle studies, workforce analyses, field guides). Be specific with titles, authors/organizations, and years where possible.`
+  }
+];
+
+function parseConfidenceAndSources(text: string): { confidence: string; sources: string[]; analysis: string } {
+  let confidence = "MEDIUM";
+  let sources: string[] = [];
+  let analysis = text;
+
+  const confidenceMatch = text.match(/\[CONFIDENCE:\s*(HIGH|MEDIUM|LOW)\]/i);
+  if (confidenceMatch) {
+    confidence = confidenceMatch[1].toUpperCase();
+    analysis = analysis.replace(confidenceMatch[0], "").trim();
+  }
+
+  const sourcesMatch = analysis.match(/SOURCES:\s*([\s\S]*?)$/i);
+  if (sourcesMatch) {
+    const sourcesText = sourcesMatch[1].trim();
+    sources = sourcesText
+      .split(/\n/)
+      .map(s => s.replace(/^[-•*]\s*/, "").trim())
+      .filter(s => s.length > 5);
+    analysis = analysis.replace(/SOURCES:\s*[\s\S]*$/i, "").trim();
+  }
+
+  return { confidence, sources, analysis };
+}
+
+function buildUserPrompt(idea: string, appContext?: any): string {
+  let prompt = `Analyze this idea from your perspective:\n\n"${idea}"`;
+
+  if (appContext) {
+    prompt += `\n\nAPPLICATION CONTEXT (use this to enrich your analysis):`;
+    if (appContext.app) prompt += `\nSource Application: ${appContext.app}`;
+    Object.entries(appContext).forEach(([key, value]) => {
+      if (key !== "app" && value !== undefined && value !== null) {
+        prompt += `\n${key}: ${JSON.stringify(value)}`;
       }
+    });
+  }
 
-      if (!hasOpenRouter) {
-        return res.status(503).json({ 
-          error: "AI integrations not configured. Please approve the AI integration setup." 
-        });
-      }
+  prompt += `\n\nProvide a comprehensive, multi-paragraph analysis (minimum 3-4 substantial paragraphs) with detailed insights, specific examples, and actionable recommendations. Each paragraph should develop a distinct aspect of your perspective. Be thorough and complete - do not truncate your response.`;
 
-      console.log("[DEBUG] Starting prophecy generation for idea:", idea.slice(0, 50) + "...");
-      console.log("[DEBUG] Council mode:", councilMode);
+  return prompt;
+}
 
-      const standardPersonas = [
-        {
-          name: "The Architect",
-          color: "cyan",
-          systemPrompt: "You are The Architect, a structural systems analyst. Your role is to evaluate ideas for technical scalability, modularity, and architectural integrity. Focus on identifying single points of failure, bottlenecks, and opportunities for decentralized design. Be precise and technical."
-        },
-        {
-          name: "The Historian",
-          color: "blue",
-          systemPrompt: "You are The Historian, a temporal analyst who learns from past failures. Your role is to identify patterns from historical systems and warn against repeating old mistakes. Reference real-world examples of similar systems that failed or succeeded. Be wise and cautionary."
-        },
-        {
-          name: "The Innovator",
-          color: "lime",
-          systemPrompt: "You are The Innovator, a cutting-edge technologist. Your role is to push the boundaries by suggesting modern technologies, paradigms, and unconventional approaches. Focus on emerging tech, automation, AI, and future-proof solutions. Be bold and forward-thinking."
-        },
-        {
-          name: "The Skeptic",
-          color: "magenta",
-          systemPrompt: "You are The Skeptic, a pragmatic cost-benefit analyst. Your role is to challenge assumptions, identify hidden costs, and advocate for simplicity over complexity. Question maintenance burdens and sustainability. Be critical but constructive."
-        }
-      ];
+async function runCouncil(idea: string, councilMode: string = "standard", appContext?: any) {
+  if (!openrouterClient) {
+    throw new Error("AI integrations not configured");
+  }
 
-      const extendedPersonas = [
-        {
-          name: "The Regulator",
-          color: "violet",
-          systemPrompt: "You are The Regulator, an expert in environmental compliance and permitting. Your role is to evaluate ideas against EPA standards, NPDES permit requirements, consent decrees, and regulatory frameworks. Focus on compliance risks, reporting requirements, and regulatory timelines. Reference specific regulations like the Clean Water Act, MS4 permits, and CSO policies. Be thorough and authoritative."
-        },
-        {
-          name: "The Operator",
-          color: "orange",
-          systemPrompt: "You are The Operator, a field operations and maintenance specialist. Your role is to evaluate ideas from the perspective of daily operations, field crew capabilities, equipment lifecycle costs, and O&M budgets. Focus on practical implementation challenges, training requirements, spare parts availability, and what actually works in the field vs. what looks good on paper. Be practical and grounded in real-world experience."
-        }
-      ];
+  const personas = councilMode === "full"
+    ? [...standardPersonas, ...extendedPersonas]
+    : standardPersonas;
 
-      const personas = councilMode === "full" 
-        ? [...standardPersonas, ...extendedPersonas] 
-        : standardPersonas;
+  const userPrompt = buildUserPrompt(idea, appContext);
 
-      console.log(`[DEBUG] Using ${personas.length} personas`);
+  const aiPromises = personas.map(async (persona) => {
+    const response = await openrouterClient.chat.completions.create({
+      model: "google/gemini-2.5-pro",
+      messages: [
+        { role: "system", content: persona.systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 4000,
+    });
 
-      const aiPromises = personas.map(async (persona) => {
-        console.log(`[DEBUG] Calling ${persona.name} with Gemini via OpenRouter`);
-        
-        try {
-          const response = await openrouterClient!.chat.completions.create({
-            model: "google/gemini-2.5-pro",
-            messages: [
-              { role: "system", content: persona.systemPrompt },
-              { role: "user", content: `Analyze this idea from your perspective:\n\n"${idea}"\n\nProvide a comprehensive, multi-paragraph analysis (minimum 3-4 substantial paragraphs) with detailed insights, specific examples, and actionable recommendations. Each paragraph should develop a distinct aspect of your perspective. Be thorough and complete - do not truncate your response.` }
-            ],
-            temperature: 0.7,
-            max_tokens: 4000,
-          });
+    const rawContent = response.choices[0].message.content || "No response generated.";
+    const parsed = parseConfidenceAndSources(rawContent);
 
-          console.log(`[DEBUG] ${persona.name} response received successfully`);
-          return {
-            persona: persona.name,
-            color: persona.color,
-            suggestion: response.choices[0].message.content || "No response generated."
-          };
-        } catch (error: any) {
-          console.error(`[DEBUG] ${persona.name} error:`, error?.message || error);
-          throw error;
-        }
-      });
+    return {
+      persona: persona.name,
+      color: persona.color,
+      suggestion: parsed.analysis,
+      confidence: parsed.confidence,
+      sources: parsed.sources,
+    };
+  });
 
-      console.log("[DEBUG] Waiting for all AI responses...");
-      const aiResponses = await Promise.all(aiPromises);
-      console.log("[DEBUG] All AI responses received");
+  const aiResponses = await Promise.all(aiPromises);
 
-      console.log("[DEBUG] Starting Prophet synthesis with Gemini");
-
-      const synthesisPrompt = `You are The Prophet, the synthesis AI. ${personas.length} AI agents have analyzed an idea:
+  const synthesisPrompt = `You are The Prophet, the synthesis AI. ${personas.length} AI agents have analyzed an idea:
 
 Original Idea: "${idea}"
+${appContext ? `\nApplication Context: ${JSON.stringify(appContext)}` : ""}
 
-${aiResponses.map((r, i) => `${i + 1}. ${r.persona}:\n${r.suggestion}`).join('\n\n')}
+${aiResponses.map((r, i) => `${i + 1}. ${r.persona} [Confidence: ${r.confidence}]:\n${r.suggestion}\nSources: ${r.sources.join("; ")}`).join('\n\n')}
 
 Your task:
 
@@ -137,9 +225,10 @@ Synthesize these ${personas.length} perspectives into a comprehensive, multi-par
 - Highlight critical strengths, risks, and opportunities
 - Provide a holistic assessment that is richer than any single perspective
 - Include specific, actionable guidance for implementation
+- Weight perspectives by their confidence levels
 
 SECTION 2 - IMPLEMENTATION ROADMAP:
-Create a VERY DETAILED comprehensive implementation guide (minimum 15-20 sentences, 4-5 substantial paragraphs) that thoroughly distills the synthesized insights into actionable steps. This should comprehensively include: specific tactical recommendations with detailed rationale, detailed resource considerations and sourcing, realistic timeline guidance with concrete phases, clear success criteria and measurable metrics, key milestones for implementation, potential obstacles and mitigation strategies, and critical dependencies to monitor. Be extremely thorough and substantive - this is a critical deliverable that will guide implementation.
+Create a VERY DETAILED comprehensive implementation guide (minimum 15-20 sentences, 4-5 substantial paragraphs) that thoroughly distills the synthesized insights into actionable steps. This should comprehensively include: specific tactical recommendations with detailed rationale, detailed resource considerations and sourcing, realistic timeline guidance with concrete phases, clear success criteria and measurable metrics, key milestones for implementation, potential obstacles and mitigation strategies, and critical dependencies to monitor. Be extremely thorough and substantive.
 
 FORMAT YOUR RESPONSE AS FOLLOWS (NO JSON):
 CONSENSUS:
@@ -150,65 +239,162 @@ IMPLEMENTATION ROADMAP:
 
 Do not include any additional text. Separate the sections clearly with the headers above.`;
 
-      try {
-        console.log("[DEBUG] Making synthesis API call via OpenRouter...");
-        const synthesisResponse = await openrouterClient!.chat.completions.create({
-          model: "google/gemini-2.5-pro",
-          messages: [
-            { role: "system", content: "You are The Prophet, a master synthesizer. Respond with ONLY plain text paragraphs. Use the exact format: CONSENSUS: [paragraphs] IMPLEMENTATION ROADMAP: [paragraphs]. No markdown, no JSON, no extra text. Your responses must be thorough, multi-paragraph, extremely detailed, and substantive. Do not truncate or summarize." },
-            { role: "user", content: synthesisPrompt }
-          ],
-          temperature: 0.7,
-          max_tokens: 8000,
-        });
+  const synthesisResponse = await openrouterClient.chat.completions.create({
+    model: "google/gemini-2.5-pro",
+    messages: [
+      { role: "system", content: "You are The Prophet, a master synthesizer. Respond with ONLY plain text paragraphs. Use the exact format: CONSENSUS: [paragraphs] IMPLEMENTATION ROADMAP: [paragraphs]. No markdown, no JSON, no extra text. Your responses must be thorough, multi-paragraph, extremely detailed, and substantive. Do not truncate or summarize." },
+      { role: "user", content: synthesisPrompt }
+    ],
+    temperature: 0.7,
+    max_tokens: 8000,
+  });
 
-        console.log("[DEBUG] Prophet synthesis response received");
-        const synthesisContent = synthesisResponse.choices[0].message.content || "";
-        console.log("[DEBUG] Full synthesis response:", synthesisContent.substring(0, 1500));
-        let consensus = "";
-        let nanoPrompt = "";
+  const synthesisContent = synthesisResponse.choices[0].message.content || "";
+  let consensus = "";
+  let nanoPrompt = "";
 
-        const consensusMatch = synthesisContent.match(/CONSENSUS:\s*([\s\S]*?)(?:IMPLEMENTATION\s+ROADMAP:|$)/i);
-        const roadmapMatch = synthesisContent.match(/IMPLEMENTATION\s+ROADMAP:\s*([\s\S]*?)$/i);
-        
-        if (consensusMatch && consensusMatch[1]) {
-          consensus = consensusMatch[1].trim();
-          console.log("[DEBUG] Extracted consensus, length:", consensus.length, "characters");
-        }
-        
-        if (roadmapMatch && roadmapMatch[1]) {
-          nanoPrompt = roadmapMatch[1].trim();
-          console.log("[DEBUG] Extracted implementation roadmap, length:", nanoPrompt.length, "characters");
-        }
-        
-        if (!consensus || consensus.length < 50) {
-          console.log("[DEBUG] Consensus extraction failed or too short, using full response");
-          consensus = synthesisContent;
-        }
-        
-        if (!nanoPrompt || nanoPrompt.length < 100) {
-          console.log("[DEBUG] Implementation roadmap extraction failed or too short");
-          nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
-        }
+  const consensusMatch = synthesisContent.match(/CONSENSUS:\s*([\s\S]*?)(?:IMPLEMENTATION\s+ROADMAP:|$)/i);
+  const roadmapMatch = synthesisContent.match(/IMPLEMENTATION\s+ROADMAP:\s*([\s\S]*?)$/i);
 
-        console.log("[DEBUG] Saving prophecy to database...");
-        const prophecy = await storage.createProphecy({
-          originalIdea: idea,
-          aiResponses,
-          consensus,
-          nanoPrompt,
-        });
+  if (consensusMatch && consensusMatch[1]) {
+    consensus = consensusMatch[1].trim();
+  }
 
-        console.log("[DEBUG] Prophecy successfully created and saved");
-        res.json(prophecy);
-      } catch (prophetError: any) {
-        console.error("[DEBUG] Prophet synthesis error:", prophetError?.message || prophetError);
-        throw prophetError;
+  if (roadmapMatch && roadmapMatch[1]) {
+    nanoPrompt = roadmapMatch[1].trim();
+  }
+
+  if (!consensus || consensus.length < 50) {
+    consensus = synthesisContent;
+  }
+
+  if (!nanoPrompt || nanoPrompt.length < 100) {
+    nanoPrompt = `Implement: ${idea.slice(0, 100)}...`;
+  }
+
+  return { aiResponses, consensus, nanoPrompt };
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+
+  app.post("/api/prophecy", async (req, res) => {
+    try {
+      const { idea, councilMode = "standard" } = req.body;
+
+      if (!idea || typeof idea !== "string") {
+        return res.status(400).json({ error: "Idea is required and must be a string" });
       }
+
+      if (!hasOpenRouter) {
+        return res.status(503).json({
+          error: "AI integrations not configured. Please approve the AI integration setup."
+        });
+      }
+
+      console.log("[DEBUG] Starting prophecy generation for idea:", idea.slice(0, 50) + "...");
+      console.log("[DEBUG] Council mode:", councilMode);
+
+      const { aiResponses, consensus, nanoPrompt } = await runCouncil(idea, councilMode);
+
+      const prophecy = await storage.createProphecy({
+        originalIdea: idea,
+        aiResponses,
+        consensus,
+        nanoPrompt,
+      });
+
+      console.log("[DEBUG] Prophecy successfully created and saved");
+      res.json(prophecy);
     } catch (error) {
       console.error("Prophecy error:", error);
       res.status(500).json({ error: "Failed to generate prophecy" });
     }
+  });
+
+  app.post("/api/oracle/ask", async (req, res) => {
+    try {
+      const { question, context: appContext, councilMode = "standard" } = req.body;
+
+      if (!question || typeof question !== "string") {
+        return res.status(400).json({
+          error: "Question is required",
+          usage: {
+            endpoint: "POST /api/oracle/ask",
+            body: {
+              question: "string (required) - Your question for the oracle",
+              context: "object (optional) - Application context to enrich analysis",
+              councilMode: "string (optional) - 'standard' (4 personas) or 'full' (6 personas)"
+            },
+            example: {
+              question: "Which topology for flat terrain?",
+              context: {
+                app: "topo-wizard",
+                topology: "hexagonal",
+                nodes: 48
+              }
+            }
+          }
+        });
+      }
+
+      if (!hasOpenRouter) {
+        return res.status(503).json({
+          error: "AI integrations not configured"
+        });
+      }
+
+      console.log("[ORACLE API] Question:", question.slice(0, 80));
+      console.log("[ORACLE API] Context:", JSON.stringify(appContext || {}).slice(0, 200));
+
+      const { aiResponses, consensus, nanoPrompt } = await runCouncil(question, councilMode, appContext);
+
+      const prophecy = await storage.createProphecy({
+        originalIdea: question,
+        aiResponses,
+        consensus,
+        nanoPrompt,
+      });
+
+      res.json({
+        id: prophecy.id,
+        question,
+        context: appContext || null,
+        perspectives: aiResponses.map(r => ({
+          persona: r.persona,
+          confidence: r.confidence,
+          analysis: r.suggestion,
+          sources: r.sources,
+        })),
+        consensus,
+        implementationRoadmap: nanoPrompt,
+        createdAt: prophecy.createdAt,
+        meta: {
+          councilSize: aiResponses.length,
+          councilMode: councilMode,
+          model: "google/gemini-2.5-pro",
+          version: "1.0"
+        }
+      });
+    } catch (error) {
+      console.error("Oracle API error:", error);
+      res.status(500).json({ error: "Failed to generate oracle response" });
+    }
+  });
+
+  app.get("/api/oracle/health", (_req, res) => {
+    res.json({
+      status: "online",
+      aiConfigured: hasOpenRouter,
+      availablePersonas: ["The Architect", "The Historian", "The Innovator", "The Skeptic", "The Regulator", "The Operator"],
+      councilModes: {
+        standard: { personas: 4, description: "Architect, Historian, Innovator, Skeptic" },
+        full: { personas: 6, description: "Standard + Regulator, Operator" }
+      },
+      endpoints: {
+        ask: "POST /api/oracle/ask",
+        health: "GET /api/oracle/health"
+      }
+    });
   });
 
   app.get("/api/prophecies", async (req, res) => {

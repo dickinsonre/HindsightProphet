@@ -34,7 +34,7 @@ export class DatabaseStorage implements IStorage {
   async createProphecy(prophecy: InsertProphecy): Promise<Prophecy> {
     const [result] = await db
       .insert(prophecies)
-      .values(prophecy)
+      .values(prophecy as any)
       .returning();
     return result;
   }

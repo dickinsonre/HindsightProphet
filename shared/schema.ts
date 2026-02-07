@@ -24,6 +24,8 @@ export const prophecies = pgTable("prophecies", {
     persona: string;
     color: string;
     suggestion: string;
+    confidence?: string;
+    sources?: string[];
   }>>(),
   consensus: text("consensus").notNull(),
   nanoPrompt: text("nano_prompt").notNull(),
