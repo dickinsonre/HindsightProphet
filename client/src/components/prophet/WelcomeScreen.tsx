@@ -1,6 +1,144 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Zap, Clock, AlertCircle, Lightbulb, ChevronDown, ChevronUp, CheckCircle, ClipboardList, Timer, DollarSign, Download, Scale, Wrench, History, Trash2, Shield, BookOpen, Eye, Sparkles, Star, Activity, Link, FolderOpen, Globe, CloudRain } from "lucide-react";
+
+function ConstellationBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animationId: number;
+    const stars: { x: number; y: number; vx: number; vy: number; size: number; opacity: number; pulse: number; pulseSpeed: number }[] = [];
+    const numStars = 80;
+
+    const resize = () => {
+      canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+      canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    for (let i = 0; i < numStars; i++) {
+      stars.push({
+        x: Math.random() * canvas.offsetWidth,
+        y: Math.random() * canvas.offsetHeight,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: (Math.random() - 0.5) * 0.15,
+        size: Math.random() * 1.5 + 0.5,
+        opacity: Math.random() * 0.4 + 0.1,
+        pulse: Math.random() * Math.PI * 2,
+        pulseSpeed: Math.random() * 0.02 + 0.005,
+      });
+    }
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+
+      for (const star of stars) {
+        star.x += star.vx;
+        star.y += star.vy;
+        star.pulse += star.pulseSpeed;
+        if (star.x < 0) star.x = w;
+        if (star.x > w) star.x = 0;
+        if (star.y < 0) star.y = h;
+        if (star.y > h) star.y = 0;
+      }
+
+      for (let i = 0; i < stars.length; i++) {
+        for (let j = i + 1; j < stars.length; j++) {
+          const dx = stars[i].x - stars[j].x;
+          const dy = stars[i].y - stars[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            const lineOpacity = (1 - dist / 120) * 0.08;
+            ctx.beginPath();
+            ctx.moveTo(stars[i].x, stars[i].y);
+            ctx.lineTo(stars[j].x, stars[j].y);
+            ctx.strokeStyle = `rgba(168, 130, 255, ${lineOpacity})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
+        }
+      }
+
+      for (const star of stars) {
+        const pulseOpacity = star.opacity + Math.sin(star.pulse) * 0.15;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(200, 180, 255, ${pulseOpacity})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size * 2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(168, 130, 255, ${pulseOpacity * 0.2})`;
+        ctx.fill();
+      }
+
+      animationId = requestAnimationFrame(draw);
+    };
+    draw();
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 w-full h-full pointer-events-none"
+      style={{ zIndex: 0 }}
+    />
+  );
+}
+
+function CrystalBall() {
+  return (
+    <div className="animate-float animate-crystal-pulse inline-block">
+      <div className="relative w-20 h-20 mx-auto">
+        <div className="absolute inset-0 rounded-full bg-gradient-to-br from-purple-500/20 via-violet-600/10 to-indigo-800/20 border border-purple-400/20" />
+        <div className="absolute inset-2 rounded-full bg-gradient-to-br from-purple-400/10 via-transparent to-indigo-500/10" />
+        <div className="absolute top-3 left-4 w-3 h-2 rounded-full bg-white/10 rotate-[-30deg] blur-[1px]" />
+        <div className="absolute inset-0 flex items-center justify-center text-3xl select-none" style={{ filter: "drop-shadow(0 0 12px rgba(168, 85, 247, 0.6))" }}>
+          {'\uD83D\uDD2E'}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TypewriterTagline() {
+  const text = "Hindsight is 20/20.";
+  const [displayed, setDisplayed] = useState("");
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let i = 0;
+    const interval = setInterval(() => {
+      i++;
+      setDisplayed(text.slice(0, i));
+      if (i >= text.length) {
+        clearInterval(interval);
+        setDone(true);
+      }
+    }, 80);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <p className="text-lg text-purple-300 font-display italic h-7">
+      {displayed}
+      {!done && <span className="typewriter-cursor ml-0.5 inline-block w-0">&nbsp;</span>}
+    </p>
+  );
+}
 
 interface WelcomeScreenProps {
   onEnter: (initialIdea?: string) => void;
@@ -229,22 +367,22 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 sm:px-6 lg:px-8 py-16">
-      <div className="max-w-4xl w-full space-y-12">
+    <div className="min-h-screen flex flex-col items-center px-4 sm:px-6 lg:px-8 py-16 relative">
+      <ConstellationBackground />
+      <div className="max-w-4xl w-full space-y-12 relative" style={{ zIndex: 1 }}>
         {/* Header */}
         <div className="text-center space-y-6">
-          <div className="space-y-2">
+          <CrystalBall />
+          <div className="space-y-3">
             <h1 className="text-5xl sm:text-6xl font-display font-bold tracking-tight">
-              <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent" style={{ textShadow: "0 0 40px rgba(168, 85, 247, 0.3)" }}>
                 Hindsight Prophet
               </span>
             </h1>
             <p className="text-xl text-muted-foreground font-mono">
               AI-Powered Oracle for Legacy Stormwater Models
             </p>
-            <p className="text-lg text-purple-300 font-display italic">
-              Hindsight is 20/20?
-            </p>
+            <TypewriterTagline />
           </div>
         </div>
 
@@ -349,7 +487,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             <div className="border border-slate-400/30 rounded-xl bg-gradient-to-br from-slate-800/60 to-slate-900/40 overflow-hidden" data-testid="card-persona-architect">
               <div className="px-5 pt-5 pb-3 border-b border-slate-400/10">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-lg bg-slate-700/50 border border-slate-500/30 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-lg bg-slate-700/50 border border-slate-500/30 flex items-center justify-center animate-icon-breathe" style={{ animationDelay: "0s" }}>
                     <Zap className="w-5 h-5 text-slate-300" />
                   </div>
                   <h3 className="text-slate-200 font-bold tracking-wide font-mono text-base uppercase">The Architect</h3>
@@ -374,7 +512,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             <div className="border border-amber-600/30 rounded-xl bg-gradient-to-br from-amber-950/30 to-stone-900/40 overflow-hidden" data-testid="card-persona-historian">
               <div className="px-5 pt-5 pb-3 border-b border-amber-600/10">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-lg bg-amber-900/40 border border-amber-700/30 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-lg bg-amber-900/40 border border-amber-700/30 flex items-center justify-center animate-icon-breathe" style={{ animationDelay: "0.75s" }}>
                     <Clock className="w-5 h-5 text-amber-400" />
                   </div>
                   <h3 className="text-amber-300 font-bold font-display text-base italic">The Historian</h3>
@@ -399,7 +537,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             <div className="border border-emerald-400/30 rounded-xl bg-gradient-to-br from-emerald-950/30 to-black/40 overflow-hidden" data-testid="card-persona-innovator">
               <div className="px-5 pt-5 pb-3 border-b border-emerald-400/10">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-900/40 border border-emerald-500/30 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-900/40 border border-emerald-500/30 flex items-center justify-center animate-icon-breathe" style={{ animationDelay: "1.5s" }}>
                     <Lightbulb className="w-5 h-5 text-emerald-400" />
                   </div>
                   <h3 className="text-emerald-300 font-bold font-mono text-base">The Innovator</h3>
@@ -424,7 +562,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             <div className="border border-red-500/30 rounded-xl bg-gradient-to-br from-red-950/30 to-black/40 overflow-hidden" data-testid="card-persona-skeptic">
               <div className="px-5 pt-5 pb-3 border-b border-red-500/10">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-lg bg-red-900/40 border border-red-600/30 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-lg bg-red-900/40 border border-red-600/30 flex items-center justify-center animate-icon-breathe" style={{ animationDelay: "2.25s" }}>
                     <AlertCircle className="w-5 h-5 text-red-400" />
                   </div>
                   <h3 className="text-red-400 font-extrabold text-base uppercase tracking-wide">The Skeptic</h3>
@@ -771,15 +909,17 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         </div>
 
         {/* CTA Button */}
-        <div className="flex flex-col items-center pt-8 space-y-4">
-          <Button
-            onClick={() => onEnter()}
-            size="lg"
-            className="gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-            data-testid="button-enter-oracle"
-          >
-            Enter the Oracle <ArrowRight className="w-5 h-5" />
-          </Button>
+        <div className="flex flex-col items-center pt-12 space-y-6">
+          <div className="animate-oracle-glow rounded-xl">
+            <Button
+              onClick={() => onEnter()}
+              size="lg"
+              className="gap-3 bg-gradient-to-r from-purple-600 via-violet-600 to-pink-600 hover:from-purple-500 hover:via-violet-500 hover:to-pink-500 text-lg px-8 py-6 font-display tracking-wide border border-purple-400/30 transition-all duration-300 hover:scale-105"
+              data-testid="button-enter-oracle"
+            >
+              <span className="text-xl">{'\uD83D\uDD2E'}</span> Enter the Oracle <ArrowRight className="w-5 h-5" />
+            </Button>
+          </div>
           <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground/60">
             <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> ~60 second response</span>
             <span className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> Free — no account required</span>
@@ -789,7 +929,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
 
         {/* Footer */}
         <div className="text-center text-xs text-muted-foreground/60 pt-8">
-          <p>Powered by Gemini 2.5 Pro via OpenRouter</p>
+          <p className="opacity-40">Powered by Gemini 2.5 Pro via OpenRouter</p>
         </div>
       </div>
     </div>
